@@ -39,30 +39,49 @@ export function formatKeyCode(code) {
 }
 
 export function setupInput({ onTogglePause, onStartMatch }) {
+  const resolveCode = (e) => {
+    if (e.code) return e.code;
+    const k = (e.key || "").toLowerCase();
+    if (k === "a") return "KeyA";
+    if (k === "d") return "KeyD";
+    if (k === "w") return "KeyW";
+    if (k === "s") return "KeyS";
+    if (k === "f") return "KeyF";
+    if (k === "g") return "KeyG";
+    if (k === "h") return "KeyH";
+    if (k === "j") return "KeyJ";
+    if (k === "k") return "KeyK";
+    if (k === "l") return "KeyL";
+    if (k === "u") return "KeyU";
+    if (k === "i") return "KeyI";
+    return e.key;
+  };
+
   window.addEventListener("keydown", (e) => {
     const tag = document.activeElement?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (state.screen !== "battle" && (tag === "INPUT" || tag === "TEXTAREA")) return;
 
+    const code = resolveCode(e);
     if (rebindHandler) {
       e.preventDefault();
       const cb = rebindHandler;
       rebindHandler = null;
-      cb(e.code);
+      cb(code);
       return;
     }
 
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
       e.preventDefault();
     }
-    if (!keysDown.has(e.code)) {
-      keysPressed.add(e.code);
+    if (!keysDown.has(code)) {
+      keysPressed.add(code);
     }
-    keysDown.add(e.code);
+    keysDown.add(code);
 
-    if (e.code === "Escape" && state.screen === "battle" && !state.matchOver) {
+    if (code === "Escape" && state.screen === "battle" && !state.matchOver) {
       onTogglePause();
     }
-    if (e.code === "Enter" && state.screen === "select") {
+    if (code === "Enter" && state.screen === "select") {
       if (!isNetMode() || net.role === "host") {
         audio.click();
         onStartMatch();
@@ -71,7 +90,12 @@ export function setupInput({ onTogglePause, onStartMatch }) {
   });
 
   window.addEventListener("keyup", (e) => {
-    keysDown.delete(e.code);
+    keysDown.delete(resolveCode(e));
+  });
+
+  window.addEventListener("blur", () => {
+    keysDown.clear();
+    keysPressed.clear();
   });
 }
 
@@ -143,8 +167,20 @@ export function readNetClientInput() {
   return mergeInput(kb, readGamepad(1));
 }
 
+function isSingleLocalPlayer() {
+  if (state.mode === "ai" || state.mode === "training" || state.mode === "lan" || state.mode === "online") {
+    return true;
+  }
+  if (state.mode === "br") return state.brOnline || !state.brTwoPlayers;
+  if (state.mode === "boss") return !state.bossCoop;
+  return false;
+}
+
 export function readPlayerInput(slot) {
-  const b = keybinds[slot];
+  if (slot === 1 && isSingleLocalPlayer()) {
+    return readNetClientInput();
+  }
+  const b = keybinds[slot] || keybinds[1];
   const kb =
     slot === 1
       ? {

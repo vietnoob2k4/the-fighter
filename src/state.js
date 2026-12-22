@@ -70,6 +70,12 @@ export function isNetMode() {
 }
 
 export function showScreen(name) {
+  if (
+    document.activeElement &&
+    (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")
+  ) {
+    document.activeElement.blur();
+  }
   state.screen = name;
   $$(".screen").forEach((s) => s.classList.remove("active"));
   $(`#screen-${name}`).classList.add("active");
