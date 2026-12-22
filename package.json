@@ -8,9 +8,16 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "build": "npm run check",
-    "check": "node --check server.js && node --check src/arenas.js && node --check src/audio.js && node --check src/combat.js && node --check src/fighter.js && node --check src/game.js && node --check src/input.js && node --check src/lobby.js && node --check src/mapObjects.js && node --check src/modals.js && node --check src/net.js && node --check src/select.js && node --check src/state.js && node --check src/storage.js && node --check src/touchControls.js && node --check src/vfx.js && node --check src/modes/battleRoyale.js && node --check src/modes/bossRaid.js"
+    "build:mobile": "node scripts/build-mobile.mjs",
+    "cap:sync": "npm run build:mobile && npx cap sync",
+    "check": "node --check server.js && node --check sw.js && node --check scripts/build-mobile.mjs && node --check src/arenas.js && node --check src/audio.js && node --check src/combat.js && node --check src/fighter.js && node --check src/game.js && node --check src/input.js && node --check src/lobby.js && node --check src/mapObjects.js && node --check src/modals.js && node --check src/net.js && node --check src/select.js && node --check src/state.js && node --check src/storage.js && node --check src/touchControls.js && node --check src/vfx.js && node --check src/modes/battleRoyale.js && node --check src/modes/bossRaid.js"
   },
   "engines": {
     "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
   }
 }

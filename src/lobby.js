@@ -41,6 +41,73 @@ export function syncLanModeTabs(mode) {
   }
 }
 
+const SERVER_URL_KEY = "mv_brawl_server_url";
+
+function parseServerEndpoints(raw) {
+  const clean = (raw || "").trim().replace(/\/+$/, "");
+  if (!clean) {
+    const isHttps = location.protocol === "https:";
+    const canSameOrigin =
+      (location.protocol === "http:" || location.protocol === "https:") && !window.Capacitor;
+    if (canSameOrigin) {
+      return { apiBase: "", wsUrl: null };
+    }
+    return { apiBase: null, wsUrl: null, isHttps };
+  }
+  const hasScheme = /^[a-z]+:\/\//i.test(clean);
+  const wsProto = clean.startsWith("https://") || clean.startsWith("wss://") ? "wss://" : "ws://";
+  const httpProto = clean.startsWith("https://") || clean.startsWith("wss://") ? "https://" : "http://";
+  const hostPart = hasScheme ? clean.replace(/^[a-z]+:\/\//i, "").replace(/\/ws$/, "") : clean.replace(/\/ws$/, "");
+  return {
+    apiBase: `${httpProto}${hostPart}`,
+    wsUrl: `${wsProto}${hostPart}/ws`,
+  };
+}
+
+async function connectLanServer() {
+  const input = $("#lan-server-url");
+  const raw = input ? input.value.trim() : "";
+  try {
+    if (raw) localStorage.setItem(SERVER_URL_KEY, raw);
+    else localStorage.removeItem(SERVER_URL_KEY);
+  } catch {}
+
+  const { apiBase, wsUrl } = parseServerEndpoints(raw);
+  if (apiBase === null) {
+    $("#lan-ip-box").textContent = "Đang chạy App Offline: Nhập IP máy chủ (VD: 192.168.1.80:8123) ở ô trên rồi bấm Kết nối!";
+    setLobbyStatus("Cần nhập IP Server", false);
+    return;
+  }
+
+  try {
+    const infoRes = await fetch(`${apiBase}/api/info`);
+    const info = await infoRes.json();
+    if (info.lanIps && info.lanIps.length > 0) {
+      $("#lan-ip-box").innerHTML = info.lanIps
+        .map((ip) => `<div>Link mời người khác: <strong>http://${ip}:${info.port}</strong></div>`)
+        .join("");
+    } else {
+      $("#lan-ip-box").textContent = `Mở trình duyệt máy khác tới: ${apiBase || location.origin}`;
+    }
+  } catch {
+    $("#lan-ip-box").textContent = "Chưa kết nối được Server. Hãy kiểm tra node server.js hoặc IP!";
+  }
+
+  try {
+    await net.connectWs(wsUrl);
+    setLobbyStatus("Đã kết nối Server", true);
+    net.listRooms(lanRoomMode);
+    clearInterval(lanRefreshTimer);
+    lanRefreshTimer = setInterval(() => {
+      if (state.screen === "lobby" && !$("#lobby-lan-panel").classList.contains("hidden")) {
+        net.listRooms(lanRoomMode);
+      }
+    }, 2500);
+  } catch {
+    setLobbyStatus("Không tìm thấy Server", false);
+  }
+}
+
 export async function openLobby(kind) {
   showScreen("lobby");
   const isBr = kind === "br";
@@ -58,33 +125,11 @@ export async function openLobby(kind) {
   bindNetCallbacks();
 
   if (useRoomsPanel) {
-    try {
-      const infoRes = await fetch("/api/info");
-      const info = await infoRes.json();
-      if (info.lanIps && info.lanIps.length > 0) {
-        $("#lan-ip-box").innerHTML = info.lanIps
-          .map((ip) => `<div>Link mời người khác: <strong>http://${ip}:${info.port}</strong></div>`)
-          .join("");
-      } else {
-        $("#lan-ip-box").textContent = `Mở trình duyệt máy khác tới: ${location.origin}`;
-      }
-    } catch {
-      $("#lan-ip-box").textContent = "Mở bằng Node server (node server.js) để dùng phòng!";
-    }
-
-    try {
-      await net.connectWs();
-      setLobbyStatus("Đã kết nối Server", true);
-      net.listRooms(lanRoomMode);
-      clearInterval(lanRefreshTimer);
-      lanRefreshTimer = setInterval(() => {
-        if (state.screen === "lobby" && useRoomsPanel) {
-          net.listRooms(lanRoomMode);
-        }
-      }, 2500);
-    } catch {
-      setLobbyStatus("Không tìm thấy Server", false);
-    }
+    const saved = (() => {
+      try { return localStorage.getItem(SERVER_URL_KEY) || ""; } catch { return ""; }
+    })();
+    if ($("#lan-server-url")) $("#lan-server-url").value = saved;
+    await connectLanServer();
   }
 }
 
@@ -238,6 +283,11 @@ export function setupLobbyUI(hooks) {
       $("#lan-room-name").value.trim() || (isBr ? "Phòng Battle Royale" : "Phòng Đấu LAN"),
       isBr ? { mode: "br", maxPlayers: 8 } : { mode: "1v1", maxPlayers: 2 }
     );
+  });
+
+  $("#btn-lan-server-connect")?.addEventListener("click", () => {
+    audio.click();
+    connectLanServer();
   });
 
   $("#btn-lan-refresh").addEventListener("click", () => {

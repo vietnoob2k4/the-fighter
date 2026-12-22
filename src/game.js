@@ -878,3 +878,7 @@ setupUI();
 loadRoster().then(() => {
   requestAnimationFrame(loop);
 });
+
+if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:") && !window.Capacitor) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Multiverse Brawl</string>
+    <string name="title_activity_main">Multiverse Brawl</string>
+    <string name="package_name">com.vietnoob.multiversebrawl</string>
+    <string name="custom_url_scheme">com.vietnoob.multiversebrawl</string>
+</resources>
