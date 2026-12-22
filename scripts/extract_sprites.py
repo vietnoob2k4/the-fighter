@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""Extract and pack clean, baseline-aligned sprite atlases from the 14 raw sprite sheets."""
+
+import json
+import os
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPRITE_DIR = os.path.join(ROOT, "sprite")
+OUT_DIR = os.path.join(ROOT, "assets", "fighters")
+
+# 7 horizontal bands (y0, y1) matching the 7 animation rows in the 2688x1512 sheets
+Y_BANDS = [
+    ("idle", 0, 255),
+    ("run", 255, 453),
+    ("melee", 453, 655),
+    ("attack", 655, 863),
+    ("skill1", 863, 1072),
+    ("skill2", 1072, 1284),
+    ("victory", 1284, 1512),
+]
+
+FIGHTER_META = {
+    "01": {
+        "name": "Hắc Kiếm Sĩ",
+        "title": "Shadow Monarch",
+        "color": "#a855f7",
+        "accent": "#e879f9",
+        "archetype": "Sát Thủ",
+        "hp": 1000,
+        "speed": 390,
+        "power": 1.05,
+        "skills": {
+            "melee": "Liên Hoàn Cước",
+            "attack": "Trảm Cấm Kiếm",
+            "skill1": "Vòng Xoáy Hắc Kiếm",
+            "skill2": "Địa Chấn Cấm Kiếm",
+        },
+    },
+    "02": {
+        "name": "Chiến Binh Sparta",
+        "title": "Crimson Phalanx",
+        "color": "#ef4444",
+        "accent": "#fbbf24",
+        "archetype": "Đấu Sĩ",
+        "hp": 1180,
+        "speed": 330,
+        "power": 1.08,
+        "skills": {
+            "melee": "Đập Khiên",
+            "attack": "Đâm Giáo Liên Hoàn",
+            "skill1": "Vòng Xoáy Trường Giáo",
+            "skill2": "Địa Chấn Khiên Giáo",
+        },
+    },
+    "03": {
+        "name": "Pháp Sư Ma Thuật",
+        "title": "Arcane Archmage",
+        "color": "#6366f1",
+        "accent": "#38bdf8",
+        "archetype": "Pháp Sư",
+        "hp": 940,
+        "speed": 345,
+        "power": 1.12,
+        "ranged": True,
+        "skills": {
+            "melee": "Đập Trượng",
+            "attack": "Phóng Cầu Pháp",
+            "skill1": "Vòng Xoáy Ma Lực",
+            "skill2": "Địa Chấn Pháp Sư",
+        },
+    },
+    "04": {
+        "name": "Kiếm Sĩ Tinh Linh",
+        "title": "Elven Windblade",
+        "color": "#10b981",
+        "accent": "#6ee7b7",
+        "archetype": "Kiếm Sĩ",
+        "hp": 980,
+        "speed": 410,
+        "power": 1.02,
+        "skills": {
+            "melee": "Kiếm Pháp Tinh Linh",
+            "attack": "Trảm Kiếm Tinh Linh",
+            "skill1": "Vòng Xoáy Phong Kiếm",
+            "skill2": "Địa Chấn Thánh Kiếm",
+        },
+    },
+    "05": {
+        "name": "Four Arms",
+        "title": "Tetramand Titan",
+        "color": "#dc2626",
+        "accent": "#22c55e",
+        "archetype": "Đỡ Đòn",
+        "hp": 1250,
+        "speed": 310,
+        "power": 1.15,
+        "skills": {
+            "melee": "Đấm Đá Liên Hoàn",
+            "attack": "Liên Hoàn Tứ Quyền",
+            "skill1": "Vòng Xoáy Tứ Tay",
+            "skill2": "Địa Chấn Đại Lực",
+        },
+    },
+    "06": {
+        "name": "Mordecai",
+        "title": "Park Brawler",
+        "color": "#3b82f6",
+        "accent": "#93c5fd",
+        "archetype": "Cân Bằng",
+        "hp": 1020,
+        "speed": 375,
+        "power": 1.0,
+        "skills": {
+            "melee": "Đấm Đá Liên Hoàn",
+            "attack": "Liên Hoàn Nắm Đấm",
+            "skill1": "Vòng Xoáy Song Cầu",
+            "skill2": "Địa Chấn Đại Lực",
+        },
+    },
+    "07": {
+        "name": "Gumball & Darwin",
+        "title": "Watterson Duo",
+        "color": "#06b6d4",
+        "accent": "#fb923c",
+        "archetype": "Song Đấu",
+        "hp": 960,
+        "speed": 395,
+        "power": 1.04,
+        "skills": {
+            "melee": "Song Đấu Cận Chiến",
+            "attack": "Liên Hoàn Song Đấu",
+            "skill1": "Vòng Xoáy Đồng Tâm",
+            "skill2": "Địa Chấn Đại Lực",
+        },
+    },
+    "08": {
+        "name": "Doraemon",
+        "title": "Future Gadgeteer",
+        "color": "#0ea5e9",
+        "accent": "#facc15",
+        "archetype": "Bảo Bối",
+        "hp": 1040,
+        "speed": 350,
+        "power": 1.05,
+        "ranged": True,
+        "skills": {
+            "melee": "Đấm Đá Bảo Bối",
+            "attack": "Liên Hoàn Bảo Bối",
+            "skill1": "Vòng Xoáy Chong Chóng",
+            "skill2": "Búa Tạ Đại Lực",
+        },
+    },
+    "09": {
+        "name": "Sanji",
+        "title": "Black Leg",
+        "color": "#f97316",
+        "accent": "#fde047",
+        "archetype": "Tốc Độ",
+        "hp": 1000,
+        "speed": 415,
+        "power": 1.06,
+        "skills": {
+            "melee": "Cước Pháp Liên Hoàn",
+            "attack": "Liên Hoàn Cước Pháp",
+            "skill1": "Diable Jambe Spin",
+            "skill2": "Địa Chấn Hỏa Cước",
+        },
+    },
+    "10": {
+        "name": "Trafalgar Law",
+        "title": "Surgeon of Death",
+        "color": "#14b8a6",
+        "accent": "#fde047",
+        "archetype": "Chiến Thuật",
+        "hp": 1010,
+        "speed": 380,
+        "power": 1.08,
+        "skills": {
+            "melee": "Kikoku Cận Chiến",
+            "attack": "ROOM: Phẫu Thuật Trảm",
+            "skill1": "Vòng Xoáy Không Gian",
+            "skill2": "Gamma Knife Slam",
+        },
+    },
+    "11": {
+        "name": "Jotaro & Star Platinum",
+        "title": "Stardust Crusader",
+        "color": "#8b5cf6",
+        "accent": "#facc15",
+        "archetype": "Bạo Kích",
+        "hp": 1100,
+        "speed": 360,
+        "power": 1.14,
+        "skills": {
+            "melee": "Stand Combo",
+            "attack": "ORA ORA Rush",
+            "skill1": "Star Platinum Vortex",
+            "skill2": "Star Finger Slam",
+        },
+    },
+    "12": {
+        "name": "Ryomen Sukuna",
+        "title": "King of Curses",
+        "color": "#e11d48",
+        "accent": "#fda4af",
+        "archetype": "Hủy Diệt",
+        "hp": 1080,
+        "speed": 385,
+        "power": 1.15,
+        "skills": {
+            "melee": "Nguyền Thuật Liên Hoàn",
+            "attack": "Giải & Bát (Cleave)",
+            "skill1": "Phục Ma Ngự Trù Tử",
+            "skill2": "Địa Chấn Nguyền Vương",
+        },
+    },
+    "13": {
+        "name": "Satoru Gojo",
+        "title": "The Honored One",
+        "color": "#38bdf8",
+        "accent": "#c084fc",
+        "archetype": "Vô Hạn",
+        "hp": 1050,
+        "speed": 400,
+        "power": 1.14,
+        "ranged": True,
+        "skills": {
+            "melee": "Vô Hạ Hạn Thể Thuật",
+            "attack": "Thương (Blue) Liên Hoàn",
+            "skill1": "Vòng Xoáy Vô Cực",
+            "skill2": "Hư Thức: Tử (Purple)",
+        },
+    },
+    "14": {
+        "name": "Roronoa Zoro",
+        "title": "King of Hell",
+        "color": "#22c55e",
+        "accent": "#a3e635",
+        "archetype": "Tam Kiếm",
+        "hp": 1100,
+        "speed": 375,
+        "power": 1.12,
+        "skills": {
+            "melee": "Tam Kiếm Cận Chiến",
+            "attack": "Tam Kiếm Trảm",
+            "skill1": "Long Quyển (Dragon Twister)",
+            "skill2": "Tam Thiên Thế Giới",
+        },
+    },
+}
+
+
+def slice_row_frames(alpha_band: np.ndarray, row_name: str):
+    """Find (x0, x1) intervals for each frame in a horizontal row band."""
+    h, _ = alpha_band.shape
+    x_start = 545 if row_name == "idle" else 495
+    sub = alpha_band[:, x_start:]
+    full_cnt = (sub > 25).sum(axis=0)
+    torso_cnt = (sub[int(h * 0.20) : int(h * 0.80)] > 25).sum(axis=0)
+
+    col_has = full_cnt >= 3
+    intervals = []
+    in_f = False
+    gap = 0
+    s = 0
+    for x, v in enumerate(col_has):
+        if v:
+            if not in_f:
+                s = x
+                in_f = True
+            gap = 0
+        else:
+            if in_f:
+                gap += 1
+                if gap > 12:
+                    end = x - gap + 1
+                    if end - s > 25:
+                        intervals.append((s, end))
+                    in_f = False
+    if in_f:
+        end = len(col_has)
+        if end - s > 25:
+            intervals.append((s, end))
+
+    final = []
+
+    def split_if_wide(s_idx, e_idx):
+        if e_idx - s_idx <= 345:
+            final.append((x_start + s_idx, x_start + e_idx))
+            return
+        region = torso_cnt[s_idx + 110 : e_idx - 110]
+        if len(region) == 0:
+            final.append((x_start + s_idx, x_start + e_idx))
+            return
+        k = np.ones(7) / 7.0
+        sm = np.convolve(region, k, mode="same")
+        cut = s_idx + 110 + int(np.argmin(sm))
+        if region[cut - (s_idx + 110)] < 0.38 * np.max(torso_cnt[s_idx:e_idx]):
+            split_if_wide(s_idx, cut)
+            split_if_wide(cut, e_idx)
+        else:
+            final.append((x_start + s_idx, x_start + e_idx))
+
+    for s_idx, e_idx in intervals:
+        split_if_wide(s_idx, e_idx)
+
+    # Filter out accidental text fragments (short height < 75px)
+    clean = []
+    for x0, x1 in final:
+        ys = np.where((alpha_band[:, x0:x1] > 25).any(axis=1))[0]
+        if len(ys) > 0 and (ys[-1] - ys[0]) >= 75:
+            clean.append((int(x0), int(x1), int(ys[0]), int(ys[-1] + 1)))
+    return clean
+
+
+def process_fighter(fid: str):
+    src_path = os.path.join(SPRITE_DIR, fid, "Gemini_Generated_Image (1).png")
+    im = Image.open(src_path).convert("RGBA")
+    arr = np.array(im)
+    alpha = arr[:, :, 3]
+
+    rows_data = {}
+    all_frames = []
+
+    for row_name, y0, y1 in Y_BANDS:
+        band = alpha[y0:y1]
+        boxes = slice_row_frames(band, row_name)
+        frame_list = []
+        for x0, x1, ly0, ly1 in boxes:
+            # Trim exact tight bounding box around opaque pixels
+            sub_a = band[ly0:ly1, x0:x1]
+            xs = np.where((sub_a > 20).any(axis=0))[0]
+            ys = np.where((sub_a > 20).any(axis=1))[0]
+            if len(xs) == 0 or len(ys) == 0:
+                continue
+            tx0 = x0 + int(xs[0])
+            tx1 = x0 + int(xs[-1]) + 1
+            ty0 = y0 + ly0 + int(ys[0])
+            ty1 = y0 + ly0 + int(ys[-1]) + 1
+
+            crop = im.crop((tx0, ty0, tx1, ty1))
+            w, h = crop.size
+
+            # Compute horizontal center of mass of the bottom 35% (feet/stance) for rock-solid anchor
+            foot_a = np.array(crop)[int(h * 0.65) :, :, 3]
+            if foot_a.sum() > 0:
+                col_mass = foot_a.sum(axis=0)
+                anchor_x = float(np.sum(np.arange(w) * col_mass) / np.sum(col_mass))
+            else:
+                anchor_x = w / 2.0
+            anchor_y = float(h)
+
+            frame_entry = {
+                "row": row_name,
+                "img": crop,
+                "w": w,
+                "h": h,
+                "anchorX": round(anchor_x, 1),
+                "anchorY": round(anchor_y, 1),
+            }
+            frame_list.append(frame_entry)
+            all_frames.append(frame_entry)
+        rows_data[row_name] = frame_list
+
+    # Pack all frames into a single compact atlas PNG (row-by-row shelf packing, max width 2048)
+    max_w = 2048
+    pad = 4
+    cur_x, cur_y, row_h = pad, pad, 0
+    for f in all_frames:
+        if cur_x + f["w"] + pad > max_w:
+            cur_x = pad
+            cur_y += row_h + pad
+            row_h = 0
+        f["ax"] = cur_x
+        f["ay"] = cur_y
+        cur_x += f["w"] + pad
+        row_h = max(row_h, f["h"])
+
+    atlas_h = cur_y + row_h + pad
+    atlas = Image.new("RGBA", (max_w, atlas_h), (0, 0, 0, 0))
+    for f in all_frames:
+        atlas.paste(f["img"], (f["ax"], f["ay"]))
+
+    out_png = os.path.join(OUT_DIR, f"{fid}.png")
+    atlas.save(out_png, optimize=True)
+
+    # Build JSON metadata
+    anims = {}
+    for row_name, flist in rows_data.items():
+        anims[row_name] = [
+            {
+                "x": f["ax"],
+                "y": f["ay"],
+                "w": f["w"],
+                "h": f["h"],
+                "anchorX": f["anchorX"],
+                "anchorY": f["anchorY"],
+            }
+            for f in flist
+        ]
+
+    meta = dict(FIGHTER_META[fid])
+    meta["id"] = fid
+    meta["atlas"] = f"assets/fighters/{fid}.png"
+    meta["animations"] = anims
+    return meta
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    roster = []
+    for fid in sorted(FIGHTER_META.keys()):
+        print(f"Processing fighter {fid} ({FIGHTER_META[fid]['name']})...")
+        meta = process_fighter(fid)
+        counts = {k: len(v) for k, v in meta["animations"].items()}
+        print(f"  -> frames: {counts}")
+        roster.append(meta)
+
+    roster_path = os.path.join(OUT_DIR, "roster.json")
+    with open(roster_path, "w", encoding="utf-8") as f:
+        json.dump(roster, f, ensure_ascii=False, indent=2)
+    print(f"Done! Saved {len(roster)} fighters to {roster_path}")
+
+
+if __name__ == "__main__":
+    main()

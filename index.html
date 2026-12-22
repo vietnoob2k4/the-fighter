@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiverse Brawl — PvP Combat Arena</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== MAIN MENU ==================== -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-bg-glow"></div>
+      <div class="menu-content">
+        <div class="badge-top">14 NHÂN VẬT • LOCAL PVP &amp; AI • 60 FPS</div>
+        <h1 class="game-logo">
+          <span class="logo-sub">ĐẠI CHIẾN ĐA VŨ TRỤ</span>
+          <span class="logo-main">MULTIVERSE BRAWL</span>
+        </h1>
+        <p class="menu-desc">
+          Chọn chiến binh từ 14 vũ trụ, tung combo cận chiến, lướt né, đỡ đòn và kích hoạt Tuyệt Kỹ Địa Chấn!
+        </p>
+
+        <div class="mode-buttons">
+          <button class="btn-mode primary" data-mode="pvp">
+            <span class="mode-icon">⚔️</span>
+            <span class="mode-text">
+              <strong>2P LOCAL PVP</strong>
+              <small>2 Người Trên Cùng Máy</small>
+            </span>
+          </button>
+          <button class="btn-mode" data-mode="ai">
+            <span class="mode-icon">🤖</span>
+            <span class="mode-text">
+              <strong>1P VS AI</strong>
+              <small>Đấu Với Máy (Dễ / Thường / Khó)</small>
+            </span>
+          </button>
+          <button class="btn-mode" data-mode="lan">
+            <span class="mode-icon">📡</span>
+            <span class="mode-text">
+              <strong>VS LAN</strong>
+              <small>Đấu Qua Wi-Fi / Mạng Nội Bộ</small>
+            </span>
+          </button>
+          <button class="btn-mode" data-mode="online">
+            <span class="mode-icon">🌐</span>
+            <span class="mode-text">
+              <strong>VS ONLINE</strong>
+              <small>P2P WebRTC / Online Room</small>
+            </span>
+          </button>
+          <button class="btn-mode" data-mode="training">
+            <span class="mode-icon">🥋</span>
+            <span class="mode-text">
+              <strong>LUYỆN TẬP</strong>
+              <small>Tập Combo • Năng Lượng Vô Hạn</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="controls-preview">
+          <div class="ctrl-card p1">
+            <div class="ctrl-title">PLAYER 1 (TRÁI)</div>
+            <div class="ctrl-grid">
+              <span><kbd>A</kbd><kbd>D</kbd> Di chuyển</span>
+              <span><kbd>W</kbd> Nhảy (x2)</span>
+              <span><kbd>S</kbd> Đỡ đòn</span>
+              <span><kbd>L.Shift</kbd> Lướt</span>
+              <span><kbd>F</kbd> Đánh thường</span>
+              <span><kbd>G</kbd> Tuyệt chiêu</span>
+              <span><kbd>H</kbd> Xoáy (35⚡)</span>
+              <span><kbd>J</kbd> Địa chấn (65⚡)</span>
+            </div>
+          </div>
+          <div class="ctrl-card p2">
+            <div class="ctrl-title">PLAYER 2 (PHẢI)</div>
+            <div class="ctrl-grid">
+              <span><kbd>←</kbd><kbd>→</kbd> Di chuyển</span>
+              <span><kbd>↑</kbd> Nhảy (x2)</span>
+              <span><kbd>↓</kbd> Đỡ đòn</span>
+              <span><kbd>R.Shift</kbd> / <kbd>/</kbd> Lướt</span>
+              <span><kbd>K</kbd> / <kbd>1</kbd> Đánh thường</span>
+              <span><kbd>L</kbd> / <kbd>2</kbd> Tuyệt chiêu</span>
+              <span><kbd>U</kbd> / <kbd>3</kbd> Xoáy (35⚡)</span>
+              <span><kbd>I</kbd> / <kbd>4</kbd> Địa chấn (65⚡)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAN / ONLINE LOBBY ==================== -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-container">
+        <header class="select-header">
+          <button id="btn-lobby-back" class="btn-small">← Quay lại</button>
+          <h2 id="lobby-title">ĐẤU QUA MẠNG LAN</h2>
+          <div id="lobby-status-pill" class="lobby-status">Chưa kết nối</div>
+        </header>
+
+        <!-- LAN PANEL -->
+        <div id="lobby-lan-panel" class="lobby-grid">
+          <div class="lobby-card">
+            <h3>🏠 TẠO PHÒNG LAN (HOST)</h3>
+            <p class="lobby-desc">Máy bạn sẽ làm chủ phòng (Player 1). Người chơi 2 mở link LAN bên dưới trên cùng Wi-Fi để vào.</p>
+            <div id="lan-ip-box" class="ip-box">Đang dò IP LAN...</div>
+            <input id="lan-room-name" class="lobby-input" type="text" placeholder="Tên phòng (VD: Phòng của Hải)" maxlength="24" />
+            <button id="btn-lan-create" class="btn-modal primary">Tạo Phòng LAN</button>
+            <div id="lan-host-wait" class="wait-box hidden">
+              <div>Mã phòng: <strong id="lan-host-code" class="code-big">-----</strong></div>
+              <small>Đang chờ Player 2 tham gia...</small>
+            </div>
+          </div>
+
+          <div class="lobby-card">
+            <div class="lobby-card-head">
+              <h3>🔍 TÌM &amp; VÀO PHÒNG LAN</h3>
+              <button id="btn-lan-refresh" class="btn-small">↻ Làm mới</button>
+            </div>
+            <div id="lan-rooms-list" class="rooms-list">
+              <div class="empty-rooms">Chưa có phòng LAN nào đang mở.</div>
+            </div>
+            <div class="join-row">
+              <input id="lan-join-code" class="lobby-input" type="text" placeholder="Nhập mã phòng (5 ký tự)" maxlength="6" />
+              <button id="btn-lan-join" class="btn-modal primary">Vào Phòng</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ONLINE PANEL -->
+        <div id="lobby-online-panel" class="hidden">
+          <div class="online-tabs">
+            <button class="online-tab active" data-otab="p2p">🔗 P2P Trực Tiếp (WebRTC - Không Cần Server)</button>
+            <button class="online-tab" data-otab="server">☁️ Qua Server Online (Room Code)</button>
+          </div>
+
+          <!-- WebRTC P2P -->
+          <div id="otab-p2p" class="lobby-grid">
+            <div class="lobby-card">
+              <h3>1️⃣ TẠO PHÒNG (HOST - P1)</h3>
+              <p class="lobby-desc">Bấm tạo mã mời, gửi cho bạn qua Zalo/Discord, rồi dán mã trả lời của bạn vào bên dưới.</p>
+              <button id="btn-p2p-offer" class="btn-modal primary">Tạo Mã Mời (Offer)</button>
+              <textarea id="p2p-offer-out" class="code-area" readonly placeholder="Mã mời sẽ hiện ở đây..."></textarea>
+              <button id="btn-copy-offer" class="btn-small">📋 Copy Mã Mời</button>
+              <textarea id="p2p-answer-in" class="code-area" placeholder="Dán Mã Trả Lời (Answer) từ bạn bè vào đây..."></textarea>
+              <button id="btn-p2p-connect" class="btn-modal primary">Kết Nối Trận Đấu</button>
+            </div>
+
+            <div class="lobby-card">
+              <h3>2️⃣ THAM GIA (CLIENT - P2)</h3>
+              <p class="lobby-desc">Dán Mã Mời từ Host vào đây, bấm Tạo Mã Trả Lời rồi gửi lại cho Host.</p>
+              <textarea id="p2p-offer-in" class="code-area" placeholder="Dán Mã Mời (Offer) từ Host vào đây..."></textarea>
+              <button id="btn-p2p-answer" class="btn-modal primary">Tạo Mã Trả Lời (Answer)</button>
+              <textarea id="p2p-answer-out" class="code-area" readonly placeholder="Mã trả lời sẽ hiện ở đây — copy gửi lại cho Host..."></textarea>
+              <button id="btn-copy-answer" class="btn-small">📋 Copy Mã Trả Lời</button>
+            </div>
+          </div>
+
+          <!-- Online Server -->
+          <div id="otab-server" class="lobby-grid hidden">
+            <div class="lobby-card">
+              <h3>☁️ KẾT NỐI SERVER ONLINE</h3>
+              <p class="lobby-desc">Nhập địa chỉ WebSocket Server (VD: wss://your-server.onrender.com/ws hoặc mặc định).</p>
+              <input id="online-ws-url" class="lobby-input" type="text" placeholder="Mặc định: ws://localhost:8123/ws" />
+              <button id="btn-online-ws-connect" class="btn-modal primary">Kết Nối Server</button>
+              <div id="online-ws-actions" class="hidden" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+                <button id="btn-online-create" class="btn-modal primary">Tạo Phòng Online</button>
+                <div id="online-host-wait" class="wait-box hidden">
+                  <div>Mã phòng: <strong id="online-host-code" class="code-big">-----</strong></div>
+                  <small>Gửi mã này cho bạn bè để vào phòng!</small>
+                </div>
+              </div>
+            </div>
+            <div class="lobby-card">
+              <h3>🎮 VÀO PHÒNG BẰNG MÃ</h3>
+              <p class="lobby-desc">Sau khi kết nối Server, nhập mã phòng từ bạn bè để tham gia.</p>
+              <div class="join-row">
+                <input id="online-join-code" class="lobby-input" type="text" placeholder="Nhập mã phòng" maxlength="6" />
+                <button id="btn-online-join" class="btn-modal primary">Vào Phòng</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHARACTER SELECT ==================== -->
+    <section id="screen-select" class="screen">
+      <header class="select-header">
+        <button id="btn-back-menu" class="btn-small">← Quay lại</button>
+        <div class="select-title-wrap">
+          <h2 id="select-mode-title">CHỌN CHIẾN BINH — 2P PVP</h2>
+          <div id="ai-diff-wrap" class="ai-diff-wrap hidden">
+            <span>Độ khó AI:</span>
+            <button class="diff-btn" data-diff="easy">Dễ</button>
+            <button class="diff-btn active" data-diff="normal">Thường</button>
+            <button class="diff-btn" data-diff="hard">Khó</button>
+          </div>
+        </div>
+        <button id="btn-random" class="btn-small">🎲 Ngẫu nhiên</button>
+      </header>
+
+      <div class="select-body">
+        <!-- P1 Preview -->
+        <div class="fighter-preview p1-panel">
+          <div class="panel-tag">PLAYER 1</div>
+          <canvas id="preview-p1" width="220" height="220"></canvas>
+          <div class="preview-info">
+            <div class="preview-arch" id="p1-arch">Sát Thủ</div>
+            <h3 id="p1-name">Hắc Kiếm Sĩ</h3>
+            <div class="stat-bars">
+              <div class="stat-row"><span>HP</span><div class="bar"><i id="p1-stat-hp"></i></div></div>
+              <div class="stat-row"><span>Tốc độ</span><div class="bar"><i id="p1-stat-spd"></i></div></div>
+              <div class="stat-row"><span>Sức mạnh</span><div class="bar"><i id="p1-stat-pwr"></i></div></div>
+            </div>
+            <div class="skill-list" id="p1-skills"></div>
+          </div>
+        </div>
+
+        <!-- Roster Grid -->
+        <div class="roster-center">
+          <div class="pick-hint" id="pick-hint">Click để chọn cho <strong>P1</strong> • Chuột phải hoặc bấm nút P2 để đổi lượt chọn</div>
+          <div class="pick-toggle">
+            <button id="pick-for-p1" class="pick-btn active">Đang chọn: P1</button>
+            <button id="pick-for-p2" class="pick-btn">Đang chọn: P2</button>
+          </div>
+          <div id="roster-grid" class="roster-grid"></div>
+
+          <div class="arena-bar">
+            <span class="arena-label">ĐẤU TRƯỜNG:</span>
+            <div id="arena-pills" class="arena-pills"></div>
+          </div>
+
+          <button id="btn-start-fight" class="btn-fight">BẮT ĐẦU CHIẾN ĐẤU! (ENTER)</button>
+        </div>
+
+        <!-- P2 Preview -->
+        <div class="fighter-preview p2-panel">
+          <div class="panel-tag" id="p2-panel-tag">PLAYER 2</div>
+          <canvas id="preview-p2" width="220" height="220"></canvas>
+          <div class="preview-info">
+            <div class="preview-arch" id="p2-arch">Chiến Binh</div>
+            <h3 id="p2-name">Chiến Binh Sparta</h3>
+            <div class="stat-bars">
+              <div class="stat-row"><span>HP</span><div class="bar"><i id="p2-stat-hp"></i></div></div>
+              <div class="stat-row"><span>Tốc độ</span><div class="bar"><i id="p2-stat-spd"></i></div></div>
+              <div class="stat-row"><span>Sức mạnh</span><div class="bar"><i id="p2-stat-pwr"></i></div></div>
+            </div>
+            <div class="skill-list" id="p2-skills"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BATTLE ARENA ==================== -->
+    <section id="screen-battle" class="screen">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD Overlay -->
+      <div class="battle-hud">
+        <div class="hud-top">
+          <!-- P1 HUD -->
+          <div class="hud-player p1">
+            <div class="hud-meta">
+              <span class="hud-name" id="hud-p1-name">P1</span>
+              <div class="round-pips" id="hud-p1-pips"></div>
+            </div>
+            <div class="hp-bar-outer">
+              <div class="hp-trail" id="hud-p1-trail"></div>
+              <div class="hp-fill" id="hud-p1-hp"></div>
+              <span class="hp-text" id="hud-p1-hp-text">1000 / 1000</span>
+            </div>
+            <div class="energy-bar-outer">
+              <div class="energy-fill" id="hud-p1-en"></div>
+              <span class="energy-text" id="hud-p1-en-text">⚡ 50</span>
+            </div>
+            <div class="combo-badge hidden" id="hud-p1-combo">0 HITS!</div>
+          </div>
+
+          <!-- Center Timer & Round -->
+          <div class="hud-center">
+            <div class="round-badge" id="hud-round">ROUND 1</div>
+            <div class="timer-box" id="hud-timer">99</div>
+            <div class="hud-actions">
+              <button id="btn-mute" class="icon-btn" title="Âm thanh">🔊</button>
+              <button id="btn-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
+            </div>
+          </div>
+
+          <!-- P2 HUD -->
+          <div class="hud-player p2">
+            <div class="hud-meta">
+              <div class="round-pips" id="hud-p2-pips"></div>
+              <span class="hud-name" id="hud-p2-name">P2</span>
+            </div>
+            <div class="hp-bar-outer">
+              <div class="hp-trail" id="hud-p2-trail"></div>
+              <div class="hp-fill" id="hud-p2-hp"></div>
+              <span class="hp-text" id="hud-p2-hp-text">1000 / 1000</span>
+            </div>
+            <div class="energy-bar-outer">
+              <div class="energy-fill" id="hud-p2-en"></div>
+              <span class="energy-text" id="hud-p2-en-text">⚡ 50</span>
+            </div>
+            <div class="combo-badge hidden" id="hud-p2-combo">0 HITS!</div>
+          </div>
+        </div>
+
+        <!-- Center Announcer -->
+        <div id="announcer" class="announcer hidden">ROUND 1</div>
+
+        <!-- Bottom Controls Hint -->
+        <div class="hud-footer" id="hud-footer">
+          <span>P1: WASD + F(Đánh) G(Chiêu) H(Xoáy 35⚡) J(Địa chấn 65⚡) S(Đỡ) Shift(Lướt)</span>
+          <span>•</span>
+          <span id="hud-p2-hint">P2: Mũi tên + K(Đánh) L(Chiêu) U(Xoáy 35⚡) I(Địa chấn 65⚡) ↓(Đỡ) /(Lướt)</span>
+        </div>
+      </div>
+
+      <!-- Pause / Match End Modal -->
+      <div id="battle-modal" class="modal hidden">
+        <div class="modal-card">
+          <h2 id="modal-title">TẠM DỪNG</h2>
+          <p id="modal-sub">Trận đấu đang tạm dừng</p>
+          <div class="modal-buttons">
+            <button id="btn-resume" class="btn-modal primary">Tiếp tục</button>
+            <button id="btn-rematch" class="btn-modal">Đấu lại (Rematch)</button>
+            <button id="btn-to-select" class="btn-modal">Đổi nhân vật</button>
+            <button id="btn-to-menu" class="btn-modal">Về Menu chính</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>

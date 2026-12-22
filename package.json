@@ -1,0 +1,14 @@
+{
+  "name": "multiverse-brawl",
+  "version": "1.0.0",
+  "description": "Multiverse Brawl - PvP Combat Arena (2P Local, VS AI, VS LAN, VS Online)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
