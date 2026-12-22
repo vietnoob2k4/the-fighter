@@ -344,6 +344,20 @@ function startMatch() {
       ? `Chế độ ${state.mode.toUpperCase()} — WASD/↑←↓→ • Space(Nhảy) • Đánh: H J K L`
       : "P2: ↑←↓→(Đi) + K(Đánh) L(Chiêu) U(Xoáy 35⚡) I(Địa chấn 65⚡) /(Đỡ) R.Shift(Lướt)";
 
+  const isSolo =
+    state.mode === "ai" ||
+    state.mode === "training" ||
+    isNetMode();
+  $("#hud-p1-sk1").textContent = isSolo ? "K Xoáy 35⚡" : "H Xoáy 35⚡";
+  $("#hud-p1-sk2").textContent = isSolo ? "L Chấn 65⚡" : "J Chấn 65⚡";
+  hudLast.p1Hp = "";
+  hudLast.p1En = "";
+  hudLast.p1Combo = -1;
+  hudLast.p2Hp = "";
+  hudLast.p2En = "";
+  hudLast.p2Combo = -1;
+  hudLast.timer = "";
+
   showScreen("battle");
   startRound();
   audio.startBGM(ARENAS[state.arenaIdx].id);

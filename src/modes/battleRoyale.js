@@ -291,6 +291,7 @@ export function updateBattleRoyale(dt, updateCamera) {
         powerups: (state.powerups || []).map((p) => ({
           x: Math.round(p.x),
           y: Math.round(p.y),
+          z: Math.round(p.z || 0),
           kind: p.kind,
           color: p.color,
           icon: p.icon,

@@ -466,6 +466,7 @@ function handleNetData(data) {
       break;
     }
     case "to_select": {
+      audio.stopBGM();
       $("#battle-modal").classList.add("hidden");
       enterSelectScreen();
       break;

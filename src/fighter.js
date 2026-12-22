@@ -409,6 +409,9 @@ export class Fighter {
     this.stateTime = 0;
     this.invulnTimer = 1.6;
     this.lastAttacker = null;
+    this.powerBuffTimer = 0;
+    this.speedBuffTimer = 0;
+    this.hazardCooldown = 0;
   }
 
   update(dt, input, opponentOrList, arena, vfx, projectiles, trainingMode = false) {
