@@ -2,10 +2,15 @@ import { ARENAS, FLOOR_Y, getArenaWidth } from "../arenas.js";
 import { audio } from "../audio.js";
 import { checkHit, separateFighters, updateProjectiles } from "../combat.js";
 import { Fighter } from "../fighter.js";
-import { readPlayerInput } from "../input.js";
+import { readNetClientInput, readPlayerInput } from "../input.js";
+import { applyFighterSnap, serializeFighter } from "../lobby.js";
 import { resetMapObjects, updateMapObjects } from "../mapObjects.js";
-import { $, arenaRenderer, hideAnnouncer, showAnnouncer, showScreen, state, vfx } from "../state.js";
+import { $, arenaRenderer, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "../state.js";
 import { recordMatchResult } from "../storage.js";
+
+let brNetStateTimer = 0;
+let brNetInputTimer = 0;
+let lastBrInputJson = "";
 
 export function startBattleRoyale() {
   state.brFighters = [];
@@ -13,9 +18,14 @@ export function startBattleRoyale() {
   resetMapObjects();
   vfx.clear();
 
-  const total = state.brCount;
-  const used = new Set([state.p1Idx]);
-  if (state.brTwoPlayers) used.add(state.p2Idx);
+  const humanEntries = state.brOnline
+    ? Object.values(state.brMembers).sort((a, b) => a.peerId - b.peerId)
+    : [];
+  const total = state.brOnline ? Math.max(state.brCount, humanEntries.length) : state.brCount;
+  const used = new Set(
+    state.brOnline ? humanEntries.map((m) => m.fighterIdx ?? 0) : [state.p1Idx]
+  );
+  if (!state.brOnline && state.brTwoPlayers) used.add(state.p2Idx);
 
   const pool = state.roster.map((_, i) => i).filter((i) => !used.has(i));
   for (let i = pool.length - 1; i > 0; i--) {
@@ -30,7 +40,20 @@ export function startBattleRoyale() {
     let idx;
     let isAI = true;
     let label = `BOT ${i + 1}`;
-    if (i === 0) {
+    let peerId = null;
+
+    if (state.brOnline) {
+      if (i < humanEntries.length) {
+        const m = humanEntries[i];
+        idx = m.fighterIdx ?? 0;
+        isAI = false;
+        peerId = m.peerId;
+        label = m.peerId === net.peerId ? `P${m.peerId} (BẠN)` : `P${m.peerId}`;
+      } else {
+        idx = pool.length ? pool.pop() : Math.floor(Math.random() * state.roster.length);
+        label = `AI ${i - humanEntries.length + 1}`;
+      }
+    } else if (i === 0) {
       idx = state.p1Idx;
       isAI = false;
       label = "P1";
@@ -44,20 +67,20 @@ export function startBattleRoyale() {
     }
 
     const meta = state.roster[idx];
-    state.brFighters.push(
-      new Fighter({
-        slot: i + 1,
-        meta,
-        image: state.images.get(meta.id),
-        x,
-        facing,
-        isAI,
-        aiDiff: state.aiDiff,
-        label,
-        hpScale: state.hpScale,
-        regenRate: state.hpRegen ? 25 : 0,
-      })
-    );
+    const fighter = new Fighter({
+      slot: i + 1,
+      meta,
+      image: state.images.get(meta.id),
+      x,
+      facing,
+      isAI,
+      aiDiff: state.aiDiff,
+      label,
+      hpScale: state.hpScale,
+      regenRate: state.hpRegen ? 25 : 0,
+    });
+    fighter.peerId = peerId;
+    state.brFighters.push(fighter);
   }
 
   state.paused = false;
@@ -132,6 +155,27 @@ export function updateBattleRoyale(dt, updateCamera) {
   const arena = ARENAS[state.arenaIdx];
   const fighters = state.brFighters;
 
+  if (state.brOnline && net.role === "client") {
+    const inp = readNetClientInput();
+    const inpJson = JSON.stringify(inp);
+    brNetInputTimer += dt;
+    if (inpJson !== lastBrInputJson || brNetInputTimer >= 1 / 30) {
+      lastBrInputJson = inpJson;
+      brNetInputTimer = 0;
+      net.send({ type: "br_input", peerId: net.peerId, input: inp }, 1);
+    }
+    for (const f of fighters) {
+      if (!f.eliminated && f.state !== "ko") {
+        f.animTime += dt;
+        f.stateTime += dt;
+        f.x += f.vx * dt;
+      }
+    }
+    updateCamera(dt);
+    updateBattleRoyaleHUD();
+    return;
+  }
+
   if (state.roundPhase === "intro") {
     state.phaseTimer -= dt;
     if (state.phaseTimer <= 0.5 && $("#announcer").textContent !== "FIGHT!") {
@@ -169,7 +213,18 @@ export function updateBattleRoyale(dt, updateCamera) {
       }
 
       f.survivalTime += dt;
-      const inp = !f.isAI ? readPlayerInput(f.slot) : {};
+      let inp = {};
+      if (!f.isAI) {
+        if (state.brOnline) {
+          if (f.peerId === 1) inp = readPlayerInput(1);
+          else {
+            inp = state.brRemoteInputs[f.peerId] || {};
+            state.brRemoteInputs[f.peerId] = {};
+          }
+        } else {
+          inp = readPlayerInput(f.slot);
+        }
+      }
       f.update(dt, inp, fighters, arena, vfx, state.projectiles, false);
     }
 
@@ -195,8 +250,72 @@ export function updateBattleRoyale(dt, updateCamera) {
     }
   }
 
+  if (state.brOnline && net.role === "host") {
+    brNetStateTimer += dt;
+    if (brNetStateTimer >= 1 / 30 || state.matchOver) {
+      brNetStateTimer = 0;
+      const annEl = $("#announcer");
+      net.send({
+        type: "br_state",
+        timer: state.timer,
+        roundPhase: state.roundPhase,
+        announcer: annEl.classList.contains("hidden") ? null : annEl.textContent,
+        fighters: fighters.map((f) => ({
+          ...serializeFighter(f),
+          kills: f.kills,
+          deaths: f.deaths,
+          damageDealt: Math.round(f.damageDealt),
+          survivalTime: Math.round(f.survivalTime * 10) / 10,
+          eliminated: f.eliminated,
+        })),
+        projectiles: state.projectiles.map((pr) => ({
+          x: Math.round(pr.x),
+          y: Math.round(pr.y),
+          radius: pr.radius,
+          color: pr.color,
+          ownerSlot: pr.owner ? pr.owner.slot : 1,
+        })),
+        powerups: (state.powerups || []).map((p) => ({
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          kind: p.kind,
+          color: p.color,
+          icon: p.icon,
+          label: p.label,
+          bob: p.bob,
+        })),
+      });
+    }
+  }
+
   updateCamera(dt);
   updateBattleRoyaleHUD();
+}
+
+export function applyBrState(data) {
+  if (!data || !state.brFighters.length) return;
+  state.timer = data.timer;
+  state.roundPhase = data.roundPhase;
+  (data.fighters || []).forEach((snap, idx) => {
+    const f = state.brFighters[idx];
+    if (!f) return;
+    applyFighterSnap(f, snap);
+    f.kills = snap.kills;
+    f.deaths = snap.deaths;
+    f.damageDealt = snap.damageDealt;
+    f.survivalTime = snap.survivalTime;
+    f.eliminated = snap.eliminated;
+  });
+  state.projectiles = (data.projectiles || []).map((pr) => ({
+    ...pr,
+    owner: state.brFighters[pr.ownerSlot - 1] || state.brFighters[0],
+  }));
+  state.powerups = data.powerups || [];
+  if (data.announcer) showAnnouncer(data.announcer);
+  else hideAnnouncer();
+  if (data.roundPhase === "over" && !state.matchOver) {
+    finishBattleRoyale();
+  }
 }
 
 function updateBattleRoyaleHUD() {

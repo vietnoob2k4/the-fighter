@@ -279,6 +279,7 @@
             <button class="br-cnt-btn active" data-brcnt="6">6</button>
             <button class="br-cnt-btn" data-brcnt="8">8</button>
             <button id="btn-br-2p" class="br-sub-btn">+ P2 Local: Tắt</button>
+            <button id="btn-br-online-room" class="br-sub-btn">🌐 Tạo / Vào Phòng</button>
           </div>
           <div id="boss-options-wrap" class="br-options-wrap hidden">
             <span>Tổ đội:</span>
@@ -330,10 +331,12 @@
           <div id="net-ready-bar" class="net-ready-bar hidden">
             <div class="net-ready-top">
               <span id="net-ping-select" class="ping-pill">📶 Ping: --ms</span>
+              <span id="net-room-badge" class="ping-pill hidden">🏠 Mã: -----</span>
               <span id="net-ready-p1" class="ready-pill">P1: Chưa sẵn sàng</span>
               <span id="net-ready-p2" class="ready-pill">P2: Chưa sẵn sàng</span>
               <button id="btn-net-ready" class="btn-small ready-btn">✓ Sẵn sàng</button>
             </div>
+            <div id="br-room-members" class="br-room-members hidden"></div>
             <div class="net-chat-row">
               <div id="net-chat-log" class="net-chat-log"></div>
               <div class="net-chat-input-wrap">

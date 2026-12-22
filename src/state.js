@@ -19,6 +19,9 @@ export const state = {
   brSubMode: "one-life", // one-life | infinite
   brCount: 6,
   brTwoPlayers: false,
+  brOnline: false,
+  brMembers: {}, // peerId -> { peerId, fighterIdx, ready }
+  brRemoteInputs: {}, // peerId -> input
   brElapsed: 0,
   bossCoop: false,
   bossAiAllies: 0,
@@ -63,7 +66,7 @@ export const state = {
 };
 
 export function isNetMode() {
-  return state.mode === "lan" || state.mode === "online";
+  return state.mode === "lan" || state.mode === "online" || (state.mode === "br" && state.brOnline);
 }
 
 export function showScreen(name) {

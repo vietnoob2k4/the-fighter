@@ -1,5 +1,13 @@
 import { audio } from "./audio.js";
-import { appendNetChat, enterSelectScreen, syncReadyUI, updateRosterSelectionUI } from "./select.js";
+import {
+  appendNetChat,
+  broadcastBrConfig,
+  enterSelectScreen,
+  renderBrRoomMembers,
+  syncReadyUI,
+  syncRoomConfigUI,
+  updateRosterSelectionUI,
+} from "./select.js";
 import { $, $$, hideAnnouncer, isNetMode, net, showAnnouncer, showScreen, state, vfx } from "./state.js";
 
 let lanRefreshTimer = null;
@@ -9,6 +17,7 @@ let netHooks = {
   onTriggerStartMatch: () => {},
   onRenderRoundPips: () => {},
   onFinishMatch: () => {},
+  onBrState: () => {},
 };
 
 export function setLobbyStatus(text, ok = false) {
@@ -19,40 +28,48 @@ export function setLobbyStatus(text, ok = false) {
 
 export async function openLobby(kind) {
   showScreen("lobby");
-  $("#lobby-title").textContent = kind === "lan" ? "ĐẤU QUA MẠNG LAN" : "ĐẤU ONLINE";
-  $("#lobby-lan-panel").classList.toggle("hidden", kind !== "lan");
-  $("#lobby-online-panel").classList.toggle("hidden", kind !== "online");
+  const isBr = kind === "br";
+  const useRoomsPanel = kind === "lan" || isBr;
+  $("#lobby-title").textContent = isBr
+    ? "PHÒNG BATTLE ROYALE (2–8 NGƯỜI)"
+    : kind === "lan"
+    ? "ĐẤU QUA MẠNG LAN"
+    : "ĐẤU ONLINE";
+  $("#lobby-lan-panel").classList.toggle("hidden", !useRoomsPanel);
+  $("#lobby-online-panel").classList.toggle("hidden", useRoomsPanel);
   $("#lan-host-wait").classList.add("hidden");
   $("#online-host-wait").classList.add("hidden");
   setLobbyStatus("Chưa kết nối", false);
 
   bindNetCallbacks();
 
-  if (kind === "lan") {
+  if (useRoomsPanel) {
     try {
       const infoRes = await fetch("/api/info");
       const info = await infoRes.json();
       if (info.lanIps && info.lanIps.length > 0) {
         $("#lan-ip-box").innerHTML = info.lanIps
-          .map((ip) => `<div>Link cho máy khác: <strong>http://${ip}:${info.port}</strong></div>`)
+          .map((ip) => `<div>Link mời người khác: <strong>http://${ip}:${info.port}</strong></div>`)
           .join("");
       } else {
-        $("#lan-ip-box").textContent = `Mở trình duyệt máy khác tới: http://${location.host}`;
+        $("#lan-ip-box").textContent = `Mở trình duyệt máy khác tới: ${location.origin}`;
       }
     } catch {
-      $("#lan-ip-box").textContent = "Mở bằng Node server (node server.js) để dùng LAN!";
+      $("#lan-ip-box").textContent = "Mở bằng Node server (node server.js) để dùng phòng!";
     }
 
     try {
       await net.connectWs();
-      setLobbyStatus("Đã kết nối LAN Server", true);
-      net.listRooms();
+      setLobbyStatus("Đã kết nối Server", true);
+      net.listRooms(isBr ? "br" : "1v1");
       clearInterval(lanRefreshTimer);
       lanRefreshTimer = setInterval(() => {
-        if (state.screen === "lobby" && state.mode === "lan") net.listRooms();
+        if (state.screen === "lobby" && (state.mode === "lan" || (state.mode === "br" && state.brOnline))) {
+          net.listRooms(state.mode === "br" ? "br" : "1v1");
+        }
       }, 2500);
     } catch {
-      setLobbyStatus("Không tìm thấy LAN Server", false);
+      setLobbyStatus("Không tìm thấy Server", false);
     }
   }
 }
@@ -61,27 +78,36 @@ function bindNetCallbacks() {
   net.onRoomsList = (rooms) => {
     const list = $("#lan-rooms-list");
     if (!rooms.length) {
-      list.innerHTML = `<div class="empty-rooms">Chưa có phòng LAN nào đang mở.</div>`;
+      list.innerHTML = `<div class="empty-rooms">Chưa có phòng nào đang mở.</div>`;
       return;
     }
     list.innerHTML = "";
     rooms.forEach((r) => {
       const item = document.createElement("div");
       item.className = "room-item";
-      item.innerHTML = `<span><b>${r.name}</b> <small>(Mã: ${r.code})</small></span>`;
+      const countText = r.maxPlayers > 2 ? ` • ${r.players}/${r.maxPlayers} người` : "";
+      item.innerHTML = `<span><b>${r.name}</b> <small>(Mã: ${r.code}${countText})</small></span>`;
       const btn = document.createElement("button");
       btn.className = "btn-small";
       btn.textContent = "Vào";
       btn.addEventListener("click", () => {
         audio.click();
-        net.joinRoom(r.code);
+        net.joinRoom(r.code, state.mode === "br" ? "br" : "1v1");
       });
       item.appendChild(btn);
       list.appendChild(item);
     });
   };
 
-  net.onRoomCreated = (code) => {
+  net.onRoomCreated = (code, _name, msg) => {
+    if (msg && msg.mode === "br") {
+      clearInterval(lanRefreshTimer);
+      state.brOnline = true;
+      state.brMembers = { 1: { peerId: 1, fighterIdx: state.p1Idx, ready: true } };
+      state.brRemoteInputs = {};
+      enterSelectScreen();
+      return;
+    }
     setLobbyStatus(`Phòng ${code} — Đang chờ P2`, true);
     $("#lan-host-code").textContent = code;
     $("#lan-host-wait").classList.remove("hidden");
@@ -89,7 +115,32 @@ function bindNetCallbacks() {
     $("#online-host-wait").classList.remove("hidden");
   };
 
-  net.onPeerConnected = () => {
+  net.onPeerConnected = (msg) => {
+    if (net.roomMode === "br") {
+      if (net.role === "host") {
+        const pid = msg?.peerId;
+        if (pid && !state.brMembers[pid]) {
+          state.brMembers[pid] = { peerId: pid, fighterIdx: pid % state.roster.length, ready: false };
+        }
+        renderBrRoomMembers();
+        broadcastBrConfig();
+        appendNetChat("Hệ thống", `Player ${pid} đã vào phòng!`);
+      } else {
+        clearInterval(lanRefreshTimer);
+        state.brOnline = true;
+        state.brMembers = {};
+        for (const id of msg?.peers || [1, net.peerId]) {
+          state.brMembers[id] = { peerId: id, fighterIdx: id === 1 ? state.p1Idx : state.p2Idx, ready: false };
+        }
+        enterSelectScreen();
+      }
+      clearInterval(pingTimer);
+      pingTimer = setInterval(() => {
+        if (net.connected && isNetMode()) net.send({ type: "ping", ts: performance.now() });
+      }, 2000);
+      return;
+    }
+
     clearInterval(lanRefreshTimer);
     clearInterval(pingTimer);
     setLobbyStatus("Đã kết nối 2 người!", true);
@@ -102,12 +153,26 @@ function bindNetCallbacks() {
     enterSelectScreen();
   };
 
-  net.onPeerLeft = () => {
+  net.onPeerLeft = (msg) => {
+    if (net.roomMode === "br" && !msg?.isHost && net.role === "host") {
+      const pid = msg?.peerId;
+      if (pid) {
+        delete state.brMembers[pid];
+        delete state.brRemoteInputs[pid];
+        renderBrRoomMembers();
+        broadcastBrConfig();
+        appendNetChat("Hệ thống", `Player ${pid} đã rời phòng.`);
+      }
+      return;
+    }
+
     clearInterval(lanRefreshTimer);
     clearInterval(pingTimer);
     if (state.screen === "battle" || state.screen === "select") {
       $("#modal-title").textContent = "MẤT KẾT NỐI";
-      $("#modal-sub").textContent = "Đối thủ đã rời khỏi trận đấu.";
+      $("#modal-sub").textContent = msg?.isHost
+        ? "Trưởng phòng đã đóng phòng."
+        : "Đối thủ đã rời khỏi trận đấu.";
       $("#btn-resume").classList.add("hidden");
       $("#battle-modal").classList.remove("hidden");
       showScreen("battle");
@@ -134,18 +199,22 @@ export function setupLobbyUI(hooks) {
 
   $("#btn-lan-create").addEventListener("click", () => {
     audio.click();
-    net.createRoom($("#lan-room-name").value.trim() || "Phòng Đấu LAN");
+    const isBr = state.mode === "br";
+    net.createRoom(
+      $("#lan-room-name").value.trim() || (isBr ? "Phòng Battle Royale" : "Phòng Đấu LAN"),
+      isBr ? { mode: "br", maxPlayers: 8 } : { mode: "1v1", maxPlayers: 2 }
+    );
   });
 
   $("#btn-lan-refresh").addEventListener("click", () => {
     audio.click();
-    net.listRooms();
+    net.listRooms(state.mode === "br" ? "br" : "1v1");
   });
 
   $("#btn-lan-join").addEventListener("click", () => {
     audio.click();
     const code = $("#lan-join-code").value.trim();
-    if (code) net.joinRoom(code);
+    if (code) net.joinRoom(code, state.mode === "br" ? "br" : "1v1");
   });
 
   $$(".online-tab").forEach((tab) => {
@@ -234,6 +303,17 @@ export function setupLobbyUI(hooks) {
   $("#btn-net-ready")?.addEventListener("click", () => {
     if (!isNetMode()) return;
     audio.click();
+    if (state.mode === "br" && state.brOnline) {
+      const myId = net.peerId || 1;
+      const cur = state.brMembers[myId] || { peerId: myId, fighterIdx: state.p1Idx, ready: false };
+      cur.ready = !cur.ready;
+      state.brMembers[myId] = cur;
+      $("#btn-net-ready").classList.toggle("active", cur.ready);
+      $("#btn-net-ready").textContent = cur.ready ? "✓ Đã Sẵn Sàng" : "✓ Sẵn sàng";
+      renderBrRoomMembers();
+      net.send({ type: "br_ready", peerId: myId, ready: cur.ready });
+      return;
+    }
     const mine = net.role === "host" ? "readyP1" : "readyP2";
     state[mine] = !state[mine];
     $("#btn-net-ready").classList.toggle("active", state[mine]);
@@ -246,7 +326,8 @@ export function setupLobbyUI(hooks) {
     const inp = $("#net-chat-input");
     const txt = inp?.value.trim();
     if (!txt || !isNetMode()) return;
-    const who = net.role === "host" ? "P1" : "P2";
+    const who =
+      state.mode === "br" && state.brOnline ? `P${net.peerId || 1}` : net.role === "host" ? "P1" : "P2";
     appendNetChat(who, txt);
     net.send({ type: "chat", sender: who, text: txt });
     inp.value = "";
@@ -274,7 +355,7 @@ export function serializeFighter(f) {
   };
 }
 
-function applyFighterSnap(f, s) {
+export function applyFighterSnap(f, s) {
   if (!f || !s) return;
   if (s.hp < f.hp) {
     vfx.spawnHitSparks(f.x, f.y - 58, "#fde047", 10, 300);
@@ -321,7 +402,63 @@ function handleNetData(data) {
       if (data.hpScale !== undefined) state.hpScale = data.hpScale;
       if (data.hpRegen !== undefined) state.hpRegen = data.hpRegen;
       if (data.maxTime !== undefined) state.maxTime = data.maxTime;
+      if (data.brSubMode !== undefined) state.brSubMode = data.brSubMode;
+      if (data.brCount !== undefined) state.brCount = data.brCount;
+      if (data.aiDiff !== undefined) state.aiDiff = data.aiDiff;
+      if (data.brMembers) state.brMembers = data.brMembers;
       netHooks.onStartMatch();
+      break;
+    }
+    case "br_config": {
+      if (net.role === "client") {
+        state.brSubMode = data.brSubMode;
+        state.brCount = data.brCount;
+        state.aiDiff = data.aiDiff;
+        state.hpScale = data.hpScale;
+        state.hpRegen = data.hpRegen;
+        state.maxTime = data.maxTime;
+        state.arenaIdx = data.arenaIdx;
+        if (data.members) state.brMembers = data.members;
+        syncRoomConfigUI();
+        renderBrRoomMembers();
+      }
+      break;
+    }
+    case "br_pick": {
+      if (state.brMembers[data.peerId]) {
+        state.brMembers[data.peerId].fighterIdx = data.fighterIdx;
+      } else {
+        state.brMembers[data.peerId] = { peerId: data.peerId, fighterIdx: data.fighterIdx, ready: false };
+      }
+      renderBrRoomMembers();
+      if (net.role === "host") broadcastBrConfig();
+      break;
+    }
+    case "br_ready": {
+      if (state.brMembers[data.peerId]) {
+        state.brMembers[data.peerId].ready = Boolean(data.ready);
+      }
+      renderBrRoomMembers();
+      if (net.role === "host") broadcastBrConfig();
+      break;
+    }
+    case "br_input": {
+      if (net.role === "host" && data.peerId) {
+        const prev = state.brRemoteInputs[data.peerId] || {};
+        state.brRemoteInputs[data.peerId] = {
+          ...data.input,
+          jumpPressed: Boolean(data.input.jumpPressed || prev.jumpPressed),
+          dash: Boolean(data.input.dash || prev.dash),
+          melee: Boolean(data.input.melee || prev.melee),
+          attack: Boolean(data.input.attack || prev.attack),
+          skill1: Boolean(data.input.skill1 || prev.skill1),
+          skill2: Boolean(data.input.skill2 || prev.skill2),
+        };
+      }
+      break;
+    }
+    case "br_state": {
+      if (net.role === "client") netHooks.onBrState(data);
       break;
     }
     case "to_select": {

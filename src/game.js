@@ -6,9 +6,10 @@ import { keysPressed, readNetClientInput, readPlayerInput, setupInput } from "./
 import { openLobby, serializeFighter, setupLobbyUI } from "./lobby.js";
 import { drawBattleRadar, drawMapObjects, resetMapObjects, updateMapObjects } from "./mapObjects.js";
 import { setupModals } from "./modals.js";
-import { startBattleRoyale, updateBattleRoyale } from "./modes/battleRoyale.js";
+import { applyBrState, startBattleRoyale, updateBattleRoyale } from "./modes/battleRoyale.js";
 import { startBossRaid, updateBossRaid } from "./modes/bossRaid.js";
 import {
+  broadcastBrConfig,
   enterSelectScreen,
   loadRoster,
   renderSelectPreviews,
@@ -59,6 +60,9 @@ function setupUI() {
       const m = btn.dataset.mode;
       const cfg = MODE_CONFIG[m] || MODE_CONFIG.training;
       state.mode = m;
+      state.brOnline = false;
+      state.brMembers = {};
+      state.brRemoteInputs = {};
       $("#select-mode-title").textContent = cfg.title;
       $("#ai-diff-wrap").classList.toggle("hidden", !cfg.aiDiff);
       $("#br-options-wrap").classList.toggle("hidden", !cfg.br);
@@ -89,22 +93,33 @@ function setupUI() {
 
   bindSingleActiveGroup(".br-sub-btn[data-brsub]", (btn) => {
     state.brSubMode = btn.dataset.brsub;
+    broadcastBrConfig();
   });
 
   bindSingleActiveGroup(".br-cnt-btn[data-brcnt]", (btn) => {
     state.brCount = Number(btn.dataset.brcnt);
+    broadcastBrConfig();
   });
 
   bindSingleActiveGroup(".diff-btn", (btn) => {
     state.aiDiff = btn.dataset.diff;
+    broadcastBrConfig();
   });
 
   bindSingleActiveGroup(".hp-btn", (btn) => {
     state.hpScale = Number(btn.dataset.hpscale);
+    broadcastBrConfig();
   });
 
   bindSingleActiveGroup(".time-btn", (btn) => {
     state.maxTime = Number(btn.dataset.time);
+    broadcastBrConfig();
+  });
+
+  $("#btn-br-online-room")?.addEventListener("click", () => {
+    audio.click();
+    state.brOnline = true;
+    openLobby("br");
   });
 
   $("#btn-br-2p").addEventListener("click", () => {
@@ -121,6 +136,7 @@ function setupUI() {
     state.hpRegen = !state.hpRegen;
     $("#btn-hp-regen").classList.toggle("active", state.hpRegen);
     $("#btn-hp-regen").textContent = state.hpRegen ? "Hồi máu: Bật (+25/s)" : "Hồi máu: Tắt";
+    broadcastBrConfig();
   });
 
   const syncMuteButtons = () => {
@@ -238,6 +254,7 @@ function setupUI() {
     onTriggerStartMatch: triggerStartMatch,
     onRenderRoundPips: renderRoundPips,
     onFinishMatch: finishMatch,
+    onBrState: applyBrState,
   });
 }
 
@@ -251,6 +268,10 @@ function triggerStartMatch() {
       hpScale: state.hpScale,
       hpRegen: state.hpRegen,
       maxTime: state.maxTime,
+      brSubMode: state.brSubMode,
+      brCount: state.brCount,
+      aiDiff: state.aiDiff,
+      brMembers: state.brMembers,
     });
   }
   startMatch();

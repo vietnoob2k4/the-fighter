@@ -10,14 +10,23 @@ export function setPickTarget(slot) {
 
 export function enterSelectScreen() {
   const netMode = isNetMode();
+  const isBrOnline = state.mode === "br" && state.brOnline;
   const isClient = netMode && net.role === "client";
   $("#btn-start-fight").textContent = isClient
-    ? "ĐANG CHỜ CHỦ PHÒNG BẮT ĐẦU..."
+    ? "ĐANG CHỜ TRƯỞNG PHÒNG BẮT ĐẦU..."
     : "BẮT ĐẦU CHIẾN ĐẤU! (ENTER)";
   $("#btn-start-fight").disabled = isClient;
   $("#btn-random").classList.toggle("hidden", netMode);
   $(".pick-toggle").classList.toggle("hidden", netMode);
   $("#net-ready-bar").classList.toggle("hidden", !netMode);
+  $("#net-room-badge").classList.toggle("hidden", !netMode || !net.roomCode);
+  if (net.roomCode) $("#net-room-badge").textContent = `🏠 Mã: ${net.roomCode}`;
+
+  $("#br-room-members").classList.toggle("hidden", !isBrOnline);
+  $("#net-ready-p1").classList.toggle("hidden", isBrOnline);
+  $("#net-ready-p2").classList.toggle("hidden", isBrOnline);
+  $("#btn-br-2p").classList.toggle("hidden", isBrOnline);
+  $("#btn-br-online-room").classList.toggle("hidden", state.mode !== "br" || isBrOnline);
 
   if (netMode) {
     state.readyP1 = false;
@@ -26,11 +35,15 @@ export function enterSelectScreen() {
     $("#btn-net-ready").classList.remove("active");
     $("#btn-net-ready").textContent = "✓ Sẵn sàng";
     syncReadyUI();
+    renderBrRoomMembers();
     setPickTarget(net.role === "host" ? 1 : 2);
-    $("#pick-hint").innerHTML =
-      net.role === "host"
-        ? "Bạn là <strong>PLAYER 1 (Host)</strong> — Chọn nhân vật & đấu trường rồi bấm Bắt đầu!"
-        : "Bạn là <strong>PLAYER 2 (Client)</strong> — Chọn nhân vật, bấm Sẵn sàng và chờ Host bắt đầu!";
+    $("#pick-hint").innerHTML = isBrOnline
+      ? net.role === "host"
+        ? `Bạn là <strong>TRƯỞNG PHÒNG (Mã: ${net.roomCode})</strong> — Cấu hình luật, map & số đấu sĩ rồi bấm Bắt đầu!`
+        : `Phòng BR <strong>${net.roomCode}</strong> — Chọn nhân vật, bấm Sẵn sàng và chờ Trưởng phòng bắt đầu!`
+      : net.role === "host"
+      ? "Bạn là <strong>PLAYER 1 (Host)</strong> — Chọn nhân vật & đấu trường rồi bấm Bắt đầu!"
+      : "Bạn là <strong>PLAYER 2 (Client)</strong> — Chọn nhân vật, bấm Sẵn sàng và chờ Host bắt đầu!";
   } else {
     setPickTarget(1);
     $("#pick-hint").innerHTML =
@@ -38,8 +51,58 @@ export function enterSelectScreen() {
   }
 
   showScreen("select");
+  syncRoomConfigUI();
   updateRosterSelectionUI();
   renderSelectPreviews();
+}
+
+export function renderBrRoomMembers() {
+  const wrap = $("#br-room-members");
+  if (!wrap || !state.brOnline) return;
+  wrap.innerHTML = "";
+  const ids = Object.keys(state.brMembers)
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const id of ids) {
+    const m = state.brMembers[id];
+    const meta = state.roster[m.fighterIdx ?? 0];
+    const pill = document.createElement("span");
+    pill.className = "br-member-pill" + (id === 1 ? " host" : "") + (m.ready ? " ready" : "");
+    const tag = id === 1 ? "👑 P1 (Chủ)" : id === net.peerId ? `P${id} (Bạn)` : `P${id}`;
+    pill.textContent = `${tag}: ${meta ? meta.name : "..."} ${m.ready ? "✓" : ""}`;
+    wrap.appendChild(pill);
+  }
+}
+
+export function syncRoomConfigUI() {
+  $$(".br-sub-btn[data-brsub]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.brsub === state.brSubMode)
+  );
+  $$(".br-cnt-btn[data-brcnt]").forEach((b) =>
+    b.classList.toggle("active", Number(b.dataset.brcnt) === state.brCount)
+  );
+  $$(".diff-btn").forEach((b) => b.classList.toggle("active", b.dataset.diff === state.aiDiff));
+  $$(".hp-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.hpscale) === state.hpScale));
+  $("#btn-hp-regen").classList.toggle("active", state.hpRegen);
+  $("#btn-hp-regen").textContent = state.hpRegen ? "Hồi máu: Bật (+25/s)" : "Hồi máu: Tắt";
+  $$(".time-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.time) === state.maxTime));
+  $$(".arena-pill").forEach((b, i) => b.classList.toggle("active", i === state.arenaIdx));
+}
+
+export function broadcastBrConfig() {
+  if (state.mode === "br" && state.brOnline && net.role === "host") {
+    net.send({
+      type: "br_config",
+      brSubMode: state.brSubMode,
+      brCount: state.brCount,
+      aiDiff: state.aiDiff,
+      hpScale: state.hpScale,
+      hpRegen: state.hpRegen,
+      maxTime: state.maxTime,
+      arenaIdx: state.arenaIdx,
+      members: state.brMembers,
+    });
+  }
 }
 
 export function syncReadyUI() {
@@ -125,7 +188,17 @@ function buildRosterGrid() {
 
     card.addEventListener("click", () => {
       audio.click();
-      if (isNetMode()) {
+      if (state.mode === "br" && state.brOnline) {
+        const myId = net.peerId || 1;
+        state.brMembers[myId] = {
+          ...(state.brMembers[myId] || { peerId: myId, ready: false }),
+          fighterIdx: idx,
+        };
+        if (myId === 1) state.p1Idx = idx;
+        else state.p2Idx = idx;
+        net.send({ type: "br_pick", peerId: myId, fighterIdx: idx });
+        renderBrRoomMembers();
+      } else if (isNetMode()) {
         if (net.role === "host") state.p1Idx = idx;
         else state.p2Idx = idx;
         net.send({ type: "pick", p1Idx: state.p1Idx, p2Idx: state.p2Idx, arenaIdx: state.arenaIdx });
@@ -165,7 +238,8 @@ function buildArenaPills() {
       state.arenaIdx = idx;
       $$(".arena-pill").forEach((b, i) => b.classList.toggle("active", i === idx));
       if (isNetMode()) {
-        net.send({ type: "pick", p1Idx: state.p1Idx, p2Idx: state.p2Idx, arenaIdx: state.arenaIdx });
+        if (state.mode === "br" && state.brOnline) broadcastBrConfig();
+        else net.send({ type: "pick", p1Idx: state.p1Idx, p2Idx: state.p2Idx, arenaIdx: state.arenaIdx });
       }
     });
     wrap.appendChild(btn);

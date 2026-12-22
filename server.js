@@ -48,11 +48,19 @@ function genCode() {
   return rooms.has(code) ? genCode() : code;
 }
 
-function getOpenRooms() {
+function getOpenRooms(filterMode = null) {
   const list = [];
   for (const r of rooms.values()) {
-    if (r.hostWs && !r.clientWs) {
-      list.push({ code: r.code, name: r.name, createdAt: r.createdAt });
+    if (filterMode && r.mode !== filterMode) continue;
+    if (r.peers.size < r.maxPlayers) {
+      list.push({
+        code: r.code,
+        name: r.name,
+        mode: r.mode,
+        players: r.peers.size,
+        maxPlayers: r.maxPlayers,
+        createdAt: r.createdAt,
+      });
     }
   }
   return list;
@@ -86,18 +94,30 @@ function sendWs(socket, obj) {
 
 function attachWs(socket) {
   let buf = Buffer.alloc(0);
-  const client = { socket, roomCode: null, role: null };
+  const client = { socket, roomCode: null, role: null, peerId: null };
 
   const cleanup = () => {
     if (client.roomCode && rooms.has(client.roomCode)) {
       const room = rooms.get(client.roomCode);
-      if (room.hostWs === client) {
-        if (room.clientWs) sendWs(room.clientWs.socket, { type: "peer_left" });
+      room.peers.delete(client.peerId);
+      if (client.role === "host") {
+        for (const p of room.peers.values()) {
+          sendWs(p.socket, { type: "peer_left", peerId: client.peerId, isHost: true });
+        }
         rooms.delete(client.roomCode);
-      } else if (room.clientWs === client) {
-        room.clientWs = null;
-        if (room.hostWs) sendWs(room.hostWs.socket, { type: "peer_left" });
+      } else {
+        for (const p of room.peers.values()) {
+          sendWs(p.socket, {
+            type: "peer_left",
+            peerId: client.peerId,
+            isHost: false,
+            peers: Array.from(room.peers.keys()),
+          });
+        }
       }
+      client.roomCode = null;
+      client.role = null;
+      client.peerId = null;
     }
   };
 
@@ -162,22 +182,35 @@ function attachWs(socket) {
 function handleWsMessage(client, msg) {
   switch (msg.type) {
     case "list_rooms": {
-      sendWs(client.socket, { type: "rooms_list", rooms: getOpenRooms() });
+      sendWs(client.socket, { type: "rooms_list", rooms: getOpenRooms(msg.mode || null) });
       break;
     }
     case "create_room": {
       const code = genCode();
+      const mode = msg.mode === "br" ? "br" : "1v1";
+      const maxPlayers = mode === "br" ? Math.max(2, Math.min(8, Number(msg.maxPlayers) || 8)) : 2;
       const room = {
         code,
-        name: String(msg.name || "Phòng Đấu LAN").slice(0, 28),
-        hostWs: client,
-        clientWs: null,
+        name: String(msg.name || (mode === "br" ? "Phòng Battle Royale" : "Phòng Đấu LAN")).slice(0, 28),
+        mode,
+        maxPlayers,
+        nextPeerId: 2,
+        peers: new Map([[1, client]]),
         createdAt: Date.now(),
       };
       rooms.set(code, room);
       client.roomCode = code;
       client.role = "host";
-      sendWs(client.socket, { type: "room_created", code, name: room.name });
+      client.peerId = 1;
+      sendWs(client.socket, {
+        type: "room_created",
+        code,
+        name: room.name,
+        mode: room.mode,
+        maxPlayers: room.maxPlayers,
+        peerId: 1,
+        peers: [1],
+      });
       break;
     }
     case "join_room": {
@@ -187,22 +220,52 @@ function handleWsMessage(client, msg) {
         sendWs(client.socket, { type: "error", message: `Không tìm thấy phòng ${code}` });
         return;
       }
-      if (room.clientWs) {
-        sendWs(client.socket, { type: "error", message: `Phòng ${code} đã đủ 2 người!` });
+      if (msg.mode && room.mode !== msg.mode) {
+        sendWs(client.socket, {
+          type: "error",
+          message: `Phòng ${code} là phòng ${room.mode === "br" ? "Battle Royale" : "1v1"}!`,
+        });
         return;
       }
-      room.clientWs = client;
+      if (room.peers.size >= room.maxPlayers) {
+        sendWs(client.socket, { type: "error", message: `Phòng ${code} đã đủ ${room.maxPlayers} người!` });
+        return;
+      }
+      const peerId = room.nextPeerId++;
+      room.peers.set(peerId, client);
       client.roomCode = code;
       client.role = "client";
-      sendWs(client.socket, { type: "room_joined", code, name: room.name });
-      sendWs(room.hostWs.socket, { type: "peer_joined", code });
+      client.peerId = peerId;
+      const peerIds = Array.from(room.peers.keys());
+      sendWs(client.socket, {
+        type: "room_joined",
+        code,
+        name: room.name,
+        mode: room.mode,
+        maxPlayers: room.maxPlayers,
+        peerId,
+        peers: peerIds,
+      });
+      for (const [id, p] of room.peers.entries()) {
+        if (id !== peerId) {
+          sendWs(p.socket, { type: "peer_joined", code, peerId, peers: peerIds });
+        }
+      }
       break;
     }
     case "relay": {
       const room = rooms.get(client.roomCode);
       if (!room) return;
-      const target = client.role === "host" ? room.clientWs : room.hostWs;
-      if (target) sendWs(target.socket, { type: "relay", data: msg.data });
+      if (msg.to != null) {
+        const target = room.peers.get(msg.to);
+        if (target) sendWs(target.socket, { type: "relay", from: client.peerId, data: msg.data });
+      } else {
+        for (const [id, p] of room.peers.entries()) {
+          if (id !== client.peerId) {
+            sendWs(p.socket, { type: "relay", from: client.peerId, data: msg.data });
+          }
+        }
+      }
       break;
     }
   }

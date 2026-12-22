@@ -16,6 +16,9 @@ export class NetManager {
     this.pc = null;
     this.dc = null;
     this.roomCode = null;
+    this.roomMode = "1v1"; // "1v1" | "br"
+    this.peerId = null;
+    this.peers = [];
     this.connected = false;
 
     // Callbacks
@@ -32,6 +35,9 @@ export class NetManager {
     this.connected = false;
     this.role = null;
     this.roomCode = null;
+    this.roomMode = "1v1";
+    this.peerId = null;
+    this.peers = [];
     this.transport = null;
     if (this.ws) {
       try { this.ws.close(); } catch {}
@@ -91,25 +97,36 @@ export class NetManager {
       case "room_created":
         this.role = "host";
         this.roomCode = msg.code;
-        this.onRoomCreated(msg.code, msg.name);
+        this.roomMode = msg.mode || "1v1";
+        this.peerId = msg.peerId || 1;
+        this.peers = msg.peers || [1];
+        if (this.roomMode === "br") this.connected = true;
+        this.onRoomCreated(msg.code, msg.name, msg);
         break;
       case "room_joined":
         this.role = "client";
         this.roomCode = msg.code;
+        this.roomMode = msg.mode || "1v1";
+        this.peerId = msg.peerId || 2;
+        this.peers = msg.peers || [1, 2];
         this.connected = true;
-        this.onRoomJoined(msg.code, msg.name);
-        this.onPeerConnected();
+        this.onRoomJoined(msg.code, msg.name, msg);
+        this.onPeerConnected(msg);
         break;
       case "peer_joined":
         this.connected = true;
-        this.onPeerConnected();
+        if (msg.peers) this.peers = msg.peers;
+        this.onPeerConnected(msg);
         break;
       case "peer_left":
-        this.connected = false;
-        this.onPeerLeft();
+        if (msg.peers) this.peers = msg.peers;
+        if (this.roomMode !== "br" || msg.isHost) {
+          this.connected = false;
+        }
+        this.onPeerLeft(msg);
         break;
       case "relay":
-        this.onData(msg.data);
+        this.onData(msg.data, msg.from);
         break;
       case "error":
         this.onError(msg.message || "Lỗi kết nối");
@@ -117,21 +134,21 @@ export class NetManager {
     }
   }
 
-  listRooms() {
+  listRooms(mode = null) {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "list_rooms" }));
+      this.ws.send(JSON.stringify({ type: "list_rooms", mode }));
     }
   }
 
-  createRoom(name = "Phòng Đấu") {
+  createRoom(name = "Phòng Đấu", options = {}) {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "create_room", name }));
+      this.ws.send(JSON.stringify({ type: "create_room", name, ...options }));
     }
   }
 
-  joinRoom(code) {
+  joinRoom(code, mode = null) {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "join_room", code }));
+      this.ws.send(JSON.stringify({ type: "join_room", code, mode }));
     }
   }
 
@@ -213,10 +230,12 @@ export class NetManager {
   }
 
   // ==================== SEND GAME DATA ====================
-  send(data) {
+  send(data, to = null) {
     if (!this.connected) return;
     if (this.transport === "ws" && this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({ type: "relay", data }));
+      const msg = { type: "relay", data };
+      if (to != null) msg.to = to;
+      this.ws.send(JSON.stringify(msg));
     } else if (this.transport === "webrtc" && this.dc && this.dc.readyState === "open") {
       try {
         this.dc.send(JSON.stringify(data));

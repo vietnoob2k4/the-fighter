@@ -1852,3 +1852,30 @@ kbd {
   color: #000;
   border-color: var(--gold);
 }
+
+
+.br-room-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.br-member-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+}
+
+.br-member-pill.host {
+  border-color: rgba(250, 204, 21, 0.55);
+  color: #fde047;
+}
+
+.br-member-pill.ready {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.5);
+}
