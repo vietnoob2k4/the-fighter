@@ -127,6 +127,7 @@ function readGamepad(slot) {
     attack: pressed(3),
     skill1: pressed(4),
     skill2: pressed(7),
+    ult: pressed(8) || pressed(9),
   };
 
   const snap = btns.map((b) => Boolean(b?.pressed));
@@ -148,6 +149,7 @@ function mergeInput(kb, gp) {
     attack: kb.attack || gp.attack,
     skill1: kb.skill1 || gp.skill1,
     skill2: kb.skill2 || gp.skill2,
+    ult: kb.ult || gp.ult,
   };
 }
 
@@ -166,6 +168,7 @@ export function readNetClientInput() {
     attack: keysPressed.has("KeyJ") || keysPressed.has("KeyG") || keysPressed.has("Numpad2"),
     skill1: keysPressed.has("KeyK") || keysPressed.has("KeyU") || keysPressed.has("Numpad3"),
     skill2: keysPressed.has("KeyL") || keysPressed.has("KeyI") || keysPressed.has("Numpad4"),
+    ult: keysPressed.has(b1.ult) || keysPressed.has(b2.ult) || keysPressed.has("KeyE") || keysPressed.has("KeyO"),
   };
   return mergeInput(kb, readGamepad(1));
 }
@@ -198,6 +201,7 @@ export function readPlayerInput(slot) {
           attack: keysPressed.has(b.attack),
           skill1: keysPressed.has(b.skill1),
           skill2: keysPressed.has(b.skill2),
+          ult: keysPressed.has(b.ult || "KeyE"),
         }
       : {
           up: keysDown.has(b.up),
@@ -211,6 +215,7 @@ export function readPlayerInput(slot) {
           attack: keysPressed.has(b.attack) || keysPressed.has("Numpad2"),
           skill1: keysPressed.has(b.skill1) || keysPressed.has("Numpad3"),
           skill2: keysPressed.has(b.skill2) || keysPressed.has("Numpad4"),
+          ult: keysPressed.has(b.ult || "KeyO") || keysPressed.has("Numpad5"),
         };
   return mergeInput(kb, readGamepad(slot));
 }

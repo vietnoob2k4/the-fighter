@@ -1,4 +1,5 @@
 import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
+import { damageDestructibles } from "./mapObjects.js";
 import { state, vfx } from "./state.js";
 
 export function rectsOverlap(a, b) {
@@ -28,6 +29,25 @@ export function separateFighters(a, b, minDist = 52) {
 export function checkHit(attacker, defender, dt) {
   const box = attacker.getActiveAttackBox();
   if (!box) return;
+
+  if (attacker._propState !== attacker.state || attacker.stateTime < dt * 2.5) {
+    attacker._propState = attacker.state;
+    attacker._propHits = new Set();
+  }
+  const activeList =
+    state.mode === "br"
+      ? state.brFighters
+      : state.mode === "boss" && state.bossEntity
+      ? [...state.bossHeroes, state.bossEntity]
+      : [state.p1, state.p2];
+  damageDestructibles(
+    box,
+    Math.round(box.cfg.damage * attacker.getPowerMult() * 0.5),
+    activeList,
+    attacker,
+    attacker._propHits
+  );
+
   const hurt = defender.getHurtbox();
   if (Math.abs((box.z || 0) - (hurt.z || 0)) > 140) return;
   if (!rectsOverlap(box, hurt)) return;
@@ -100,6 +120,17 @@ export function updateProjectiles(dt, arena, getTargets) {
 
     const targets = getTargets(proj);
     const py = proj.groundY ?? proj.y;
+    const projRect = {
+      x: proj.x - proj.radius,
+      y: py - proj.radius,
+      w: proj.radius * 2,
+      h: proj.radius * 2,
+    };
+    if (damageDestructibles(projRect, proj.damage, targets, proj.owner)) {
+      list.splice(i, 1);
+      continue;
+    }
+
     for (const target of targets) {
       if (!target || target === proj.owner || target.eliminated || target.state === "ko") continue;
       const hurt = target.getHurtbox();

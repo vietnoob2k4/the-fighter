@@ -155,6 +155,7 @@ export class Fighter {
     // Buffs, map hazards & training behavior
     this.powerBuffTimer = 0;
     this.speedBuffTimer = 0;
+    this.awakenedTimer = 0;
     this.hazardCooldown = 0;
     this.trainingBehavior = "idle"; // idle | block | jump | fight
   }
@@ -185,6 +186,7 @@ export class Fighter {
     this.afterimages.length = 0;
     this.powerBuffTimer = 0;
     this.speedBuffTimer = 0;
+    this.awakenedTimer = 0;
     this.hazardCooldown = 0;
   }
 
@@ -268,6 +270,24 @@ export class Fighter {
     const ny = dy / dLen;
 
     if (isBlocking) {
+      // Perfect Parry: blocking within the first 0.18s negates all damage and stuns the attacker
+      if (this.stateTime <= 0.18) {
+        this.energy = Math.min(100, this.energy + 25);
+        this.hitFlash = 0.12;
+        if (attacker && attacker.state !== "ko") {
+          attacker.hitstunTimer = 0.48;
+          attacker.state = "hitstun";
+          attacker.stateTime = 0;
+          attacker.vx = -nx * 360;
+          attacker.vy = -ny * 220;
+        }
+        audio.block();
+        vfx.spawnRing(this.x, this.y - this.z - 55, "#38bdf8", 95, 0.3);
+        vfx.spawnHitSparks(this.x + this.facing * 24, this.y - this.z - 55, "#7dd3fc", 14, 340);
+        vfx.spawnDamageText(this.x, this.y - this.z - 125, "PARRY! +25⚡", "#38bdf8", true);
+        return { hit: false, blocked: true, parried: true, dmg: 0 };
+      }
+
       const chip = Math.max(4, Math.round(dmg * 0.22));
       this.hp = Math.max(1, this.hp - chip);
       this.vx = nx * knockX * 0.45;
@@ -277,6 +297,13 @@ export class Fighter {
       vfx.spawnHitSparks(this.x + this.facing * 24, this.y - this.z - 55, "#94a3b8", 8, 240);
       vfx.spawnDamageText(this.x, this.y - this.z - 110, `ĐỠ! -${chip}`, "#cbd5e1", false);
       return { hit: true, blocked: true, dmg: chip };
+    }
+
+    // Backstab Crit passive for agile assassin roles
+    const isAssassin = ["Sát Thủ", "Nhẫn Giả", "Đặc Vụ", "Áp Sát"].includes(attacker?.meta?.role);
+    const isBackstab = isAssassin && Math.sign(this.x - attacker.x) === this.facing;
+    if (isBackstab) {
+      dmg = Math.round(dmg * 1.25);
     }
 
     this.hp = Math.max(0, this.hp - dmg);
@@ -307,10 +334,19 @@ export class Fighter {
       vfx.spawnRing(this.x, this.y - this.z - 55, "#ef4444", 170, 0.45);
       vfx.spawnHitSparks(this.x, this.y - this.z - 55, "#fde047", 28, 520);
       vfx.spawnDamageText(this.x, this.y - this.z - 120, "K.O.!", "#facc15", true);
-    } else if (this.isBoss && (this.state === "skill1" || this.state === "skill2")) {
+    } else if (
+      (this.isBoss || ["Đấu Sĩ", "Cyborg", "Ngư Nhân", "Stand"].includes(this.meta?.role)) &&
+      (this.state === "skill1" || this.state === "skill2")
+    ) {
       audio.hit(isSkill || dmg >= 100);
       vfx.spawnHitSparks(this.x, this.y - this.z - 75, attacker.meta.accent, 10, 280);
-      vfx.spawnDamageText(this.x, this.y - this.z - 140, `-${dmg}`, "#fde047", false);
+      vfx.spawnDamageText(
+        this.x,
+        this.y - this.z - 140,
+        isBackstab ? `CRIT! -${dmg}` : `-${dmg}`,
+        isBackstab ? "#fb7185" : "#fde047",
+        isBackstab
+      );
     } else {
       this.state = "hitstun";
       this.hitstunTimer = this.isBoss ? hitstun * 0.55 : hitstun;
@@ -411,7 +447,21 @@ export class Fighter {
     this.lastAttacker = null;
     this.powerBuffTimer = 0;
     this.speedBuffTimer = 0;
+    this.awakenedTimer = 0;
     this.hazardCooldown = 0;
+  }
+
+  startAwakening(vfx) {
+    if (this.energy < 100 || this.awakenedTimer > 0 || this.state === "ko") return false;
+    this.energy = Math.max(0, this.energy - 100);
+    this.awakenedTimer = 10;
+    this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.15));
+    this.invulnTimer = Math.max(this.invulnTimer, 0.45);
+    audio.powerup();
+    vfx.spawnRing(this.x, this.y - this.z - 55, "#facc15", 130, 0.42);
+    vfx.spawnHitSparks(this.x, this.y - this.z - 55, "#fde047", 18, 360);
+    vfx.spawnDamageText(this.x, this.y - this.z - 135, "⚡ THỨC TỈNH!", "#facc15", true);
+    return true;
   }
 
   update(dt, input, opponentOrList, arena, vfx, projectiles, trainingMode = false, allowAct = true) {
@@ -425,6 +475,7 @@ export class Fighter {
     if (this.dropThroughTimer > 0) this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
     if (this.powerBuffTimer > 0) this.powerBuffTimer = Math.max(0, this.powerBuffTimer - dt);
     if (this.speedBuffTimer > 0) this.speedBuffTimer = Math.max(0, this.speedBuffTimer - dt);
+    if (this.awakenedTimer > 0) this.awakenedTimer = Math.max(0, this.awakenedTimer - dt);
     if (this.hazardCooldown > 0) this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
 
     if (this.comboTimer > 0) {
@@ -554,6 +605,7 @@ export class Fighter {
         if (this.startDash(dx, dy, vfx)) return;
       }
 
+      if (ctrl.ult) this.startAwakening(vfx);
       if (ctrl.skill2 && this.startMove("skill2", vfx)) return;
       if (ctrl.skill1 && this.startMove("skill1", vfx)) return;
       if (ctrl.attack && this.startMove("attack", vfx)) return;
@@ -573,7 +625,7 @@ export class Fighter {
           vfx.spawnDust(this.x, this.y, moveX || this.facing, 5);
         }
 
-        const speedMult = this.speedBuffTimer > 0 ? 1.32 : 1;
+        const speedMult = (this.speedBuffTimer > 0 ? 1.32 : 1) * (this.awakenedTimer > 0 ? 1.3 : 1);
         const len = Math.hypot(moveX, moveY);
         if (len > 0) {
           const nx = moveX / len;
@@ -612,11 +664,33 @@ export class Fighter {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Arena 2D ground bounds
+    // Arena 2D ground bounds + Wall Bounce in hitstun
     const arenaW = getArenaWidth(arena);
     const arenaH = getArenaHeight(arena);
-    this.x = Math.max(55, Math.min(arenaW - 55, this.x));
-    this.y = Math.max(TOP_WALL_H + 28, Math.min(arenaH - 34, this.y));
+    const minX = 55;
+    const maxX = arenaW - 55;
+    const minY = TOP_WALL_H + 28;
+    const maxY = arenaH - 34;
+    const hitX = this.x < minX || this.x > maxX;
+    const hitY = this.y < minY || this.y > maxY;
+    this.x = Math.max(minX, Math.min(maxX, this.x));
+    this.y = Math.max(minY, Math.min(maxY, this.y));
+
+    if ((hitX || hitY) && this.state === "hitstun" && Math.hypot(this.vx, this.vy) > 320) {
+      if (hitX) this.vx *= -0.7;
+      if (hitY) this.vy *= -0.7;
+      this.hp = Math.max(0, this.hp - 28);
+      audio.slam();
+      vfx.spawnRing(this.x, this.y - this.z - 40, "#f97316", 75, 0.26);
+      vfx.spawnDamageText(this.x, this.y - this.z - 115, "ĐẬP TƯỜNG! -28", "#fb923c", true);
+      if (this.hp <= 0) {
+        this.state = "ko";
+        this.stateTime = 0;
+        this.vz = 320;
+        this.grounded = false;
+        if (this.lastAttacker) this.lastAttacker.koCount++;
+      }
+    }
   }
 
   computeAI(dt, opponent) {
@@ -804,6 +878,28 @@ export class Fighter {
       ctx.restore();
     }
 
+    // Awakening aura (100 energy burst)
+    if (this.awakenedTimer > 0 && this.state !== "ko") {
+      const pulse = 1 + Math.sin(this.animTime * 14) * 0.08;
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+      ctx.fillStyle = "rgba(250, 204, 21, 0.14)";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(
+        this.x,
+        drawY - 58 * this.scale,
+        48 * this.scale * pulse,
+        74 * this.scale * pulse,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Power / Speed buff aura
     if ((this.powerBuffTimer > 0 || this.speedBuffTimer > 0) && this.state !== "ko") {
       ctx.save();
@@ -867,7 +963,11 @@ export class Fighter {
   }
 
   getPowerMult() {
-    return this.meta.power * (this.powerBuffTimer > 0 ? 1.32 : 1);
+    return (
+      this.meta.power *
+      (this.powerBuffTimer > 0 ? 1.32 : 1) *
+      (this.awakenedTimer > 0 ? 1.35 : 1)
+    );
   }
 
   computeTrainingBehavior(dt, opponent) {

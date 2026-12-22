@@ -17,6 +17,7 @@ export const DEFAULT_KEYBINDS = {
     attack: "KeyG",
     skill1: "KeyH",
     skill2: "KeyJ",
+    ult: "KeyE",
   },
   2: {
     up: "ArrowUp",
@@ -30,6 +31,7 @@ export const DEFAULT_KEYBINDS = {
     attack: "KeyL",
     skill1: "KeyU",
     skill2: "KeyI",
+    ult: "KeyO",
   },
 };
 

@@ -4,7 +4,13 @@ import { checkHit, separateFighters, updateProjectiles } from "./combat.js";
 import { Fighter } from "./fighter.js";
 import { keysPressed, readNetClientInput, readPlayerInput, setupInput } from "./input.js";
 import { openLobby, serializeFighter, setupLobbyUI } from "./lobby.js";
-import { drawBattleRadar, drawMapObjects, resetMapObjects, updateMapObjects } from "./mapObjects.js";
+import {
+  drawBattleRadar,
+  drawBrZone,
+  drawMapObjects,
+  resetMapObjects,
+  updateMapObjects,
+} from "./mapObjects.js";
 import { setupModals } from "./modals.js";
 import { applyBrState, startBattleRoyale, updateBattleRoyale } from "./modes/battleRoyale.js";
 import { startBossRaid, updateBossRaid } from "./modes/bossRaid.js";
@@ -523,13 +529,18 @@ function updateHUD() {
       els.sk2.classList.toggle("ready", enFloor >= 65);
     }
 
-    const hasBuff = f.powerBuffTimer > 0 || f.speedBuffTimer > 0;
-    if (hudLast[key + "Buff"] !== hasBuff) {
-      hudLast[key + "Buff"] = hasBuff;
-      els.buff.classList.toggle("hidden", !hasBuff);
-      if (hasBuff) {
-        els.buff.textContent = f.powerBuffTimer > 0 ? "🔥 +DMG" : "💨 +SPD";
-      }
+    const buffLabel =
+      f.awakenedTimer > 0
+        ? "⚡ THỨC TỈNH"
+        : f.powerBuffTimer > 0
+        ? "🔥 +DMG"
+        : f.speedBuffTimer > 0
+        ? "💨 +SPD"
+        : "";
+    if (hudLast[key + "Buff"] !== buffLabel) {
+      hudLast[key + "Buff"] = buffLabel;
+      els.buff.classList.toggle("hidden", !buffLabel);
+      if (buffLabel) els.buff.textContent = buffLabel;
     }
 
     if (hudLast[key + "Combo"] !== f.comboCount) {
@@ -745,7 +756,10 @@ function renderBattle() {
 
   // Y-sort props and fighters for true 2.5D top-down depth
   const renderList = [];
-  for (const p of arena.props || []) {
+  const props = arena.props || [];
+  for (let i = 0; i < props.length; i++) {
+    if (state.destroyedProps?.has(i)) continue;
+    const p = props[i];
     renderList.push({ sortY: p.y + p.h, type: "prop", prop: p });
   }
   for (const f of activeFighters) {
@@ -773,6 +787,8 @@ function renderBattle() {
       }
     }
   }
+
+  drawBrZone(ctx, arena);
 
   if (state.projectiles.length > 0) {
     const prevAlpha = ctx.globalAlpha;

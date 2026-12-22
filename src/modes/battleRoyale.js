@@ -4,7 +4,7 @@ import { checkHit, separateFighters, updateProjectiles } from "../combat.js";
 import { Fighter } from "../fighter.js";
 import { readNetClientInput, readPlayerInput } from "../input.js";
 import { applyFighterSnap, serializeFighter } from "../lobby.js";
-import { resetMapObjects, updateMapObjects } from "../mapObjects.js";
+import { resetMapObjects, updateBrZone, updateMapObjects } from "../mapObjects.js";
 import { $, arenaRenderer, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "../state.js";
 import { recordMatchResult } from "../storage.js";
 
@@ -255,6 +255,7 @@ export function updateBattleRoyale(dt, updateCamera) {
 
     updateProjectiles(dt, arena, () => fighters);
     updateMapObjects(dt, arena, fighters);
+    updateBrZone(dt, arena, fighters);
 
     if (state.brSubMode === "one-life" && fighters.filter((f) => !f.eliminated).length <= 1) {
       finishBattleRoyale();
@@ -298,6 +299,14 @@ export function updateBattleRoyale(dt, updateCamera) {
           label: p.label,
           bob: p.bob,
         })),
+        brZone: state.brZone
+          ? {
+              active: state.brZone.active,
+              cx: Math.round(state.brZone.cx),
+              cy: Math.round(state.brZone.cy),
+              radius: Math.round(state.brZone.radius),
+            }
+          : null,
       });
     }
   }
@@ -325,6 +334,7 @@ export function applyBrState(data) {
     owner: state.brFighters[pr.ownerSlot - 1] || state.brFighters[0],
   }));
   state.powerups = data.powerups || [];
+  if (data.brZone !== undefined) state.brZone = data.brZone;
   if (data.announcer) showAnnouncer(data.announcer);
   else hideAnnouncer();
   if (data.roundPhase === "over" && !state.matchOver) {

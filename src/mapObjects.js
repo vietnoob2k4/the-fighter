@@ -13,10 +13,164 @@ export function resetMapObjects() {
   state.powerups = [];
   state.powerupTimer = state.mode === "br" ? 5.5 : 8.5;
   state.zoneTickTimer = 0;
+  state.destructibles = null;
+  state.destroyedProps = new Set();
+  state.brZone = null;
+}
+
+function ensureDestructibles(arena) {
+  if (state.destructibles !== null) return;
+  state.destructibles = [];
+  if (!arena?.props) return;
+  arena.props.forEach((p, idx) => {
+    const t = p.tile || "";
+    const isTnt = t.includes("barrel_tnt");
+    const isCrate = t.includes("crates") || t.includes("barricade");
+    if (!isTnt && !isCrate) return;
+    const maxHp = isTnt ? 60 : 90;
+    state.destructibles.push({
+      propIdx: idx,
+      type: isTnt ? "barrel_tnt" : "crate",
+      x: p.x + p.w * 0.5,
+      y: p.y + p.h * 0.5,
+      w: p.w,
+      h: p.h,
+      hp: maxHp,
+      maxHp,
+    });
+  });
+}
+
+export function damageDestructibles(hitRect, dmg, fighters, attacker = null, hitSet = null) {
+  if (!state.destructibles || !hitRect) return false;
+  let hitAny = false;
+  for (const d of state.destructibles) {
+    if (d.hp <= 0) continue;
+    if (hitSet && hitSet.has(d)) continue;
+    const dx1 = d.x - d.w * 0.45;
+    const dy1 = d.y - d.h * 0.45;
+    const overlap =
+      hitRect.x < dx1 + d.w * 0.9 &&
+      hitRect.x + hitRect.w > dx1 &&
+      hitRect.y < dy1 + d.h * 0.9 &&
+      hitRect.y + hitRect.h > dy1;
+    if (!overlap) continue;
+    if (hitSet) hitSet.add(d);
+    d.hp = Math.max(0, d.hp - dmg);
+    hitAny = true;
+    audio.hit(false);
+    vfx.spawnHitSparks(d.x, d.y - 24, d.type === "barrel_tnt" ? "#f97316" : "#d97706", 7, 200);
+    if (d.hp <= 0) {
+      state.destroyedProps?.add(d.propIdx);
+      if (d.type === "barrel_tnt") {
+        audio.slam();
+        vfx.spawnRing(d.x, d.y - 20, "#ef4444", 170, 0.38);
+        vfx.spawnHitSparks(d.x, d.y - 25, "#f97316", 24, 380);
+        vfx.spawnDamageText(d.x, d.y - 80, "💥 NỔ TNT!", "#ef4444", true);
+        for (const f of fighters || []) {
+          if (!f || f.eliminated || f.state === "ko") continue;
+          const dist = Math.hypot(f.x - d.x, f.y - d.y);
+          if (dist <= 170) {
+            f.takeDamage({
+              dmg: 85,
+              knockX: 460,
+              knockY: 240,
+              hitstun: 0.42,
+              attacker: attacker || f,
+              vfx,
+              isSkill: true,
+            });
+          }
+        }
+      } else {
+        const cfg = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+        state.powerups.push({
+          ...cfg,
+          x: d.x,
+          y: d.y,
+          z: 0,
+          vz: 0,
+          grounded: true,
+          life: 16,
+          bob: 0,
+        });
+        vfx.spawnDamageText(d.x, d.y - 60, "📦 +VẬT PHẨM!", "#facc15", false);
+      }
+    }
+  }
+  return hitAny;
+}
+
+export function updateBrZone(dt, arena, fighters) {
+  if (!arena) return;
+  const arenaW = getArenaWidth(arena);
+  const arenaH = getArenaHeight(arena);
+  if (!state.brZone) {
+    state.brZone = {
+      active: false,
+      cx: arenaW * 0.5,
+      cy: (TOP_WALL_H + arenaH) * 0.5,
+      radius: Math.hypot(arenaW * 0.5, arenaH * 0.5),
+      minRadius: 210,
+      timer: 0,
+      dmgTimer: 0,
+    };
+  }
+  const z = state.brZone;
+  z.timer += dt;
+  if (z.timer >= 12) {
+    if (!z.active) {
+      z.active = true;
+      vfx.spawnDamageText(z.cx, z.cy - 100, "⚠ VÒNG BO ĐANG THU HẸP!", "#f43f5e", true);
+    }
+    z.radius = Math.max(z.minRadius, z.radius - 26 * dt);
+    z.dmgTimer += dt;
+    if (z.dmgTimer >= 0.8) {
+      z.dmgTimer = 0;
+      for (const f of fighters) {
+        if (!f || f.eliminated || f.state === "ko") continue;
+        if (Math.hypot(f.x - z.cx, f.y - z.cy) > z.radius) {
+          f.hp = Math.max(0, f.hp - 18);
+          f.hitFlash = 0.08;
+          vfx.spawnDamageText(f.x, f.y - (f.z || 0) - 100, "⚡ BO -18", "#fb7185", false);
+          if (f.hp <= 0) {
+            f.state = "ko";
+            f.stateTime = 0;
+            f.vz = 280;
+            f.grounded = false;
+            if (f.lastAttacker) f.lastAttacker.koCount++;
+          }
+        }
+      }
+    }
+  }
+}
+
+export function drawBrZone(ctx, arena) {
+  const z = state.brZone;
+  if (!z || !z.active) return;
+  const arenaW = getArenaWidth(arena);
+  const arenaH = getArenaHeight(arena);
+  ctx.save();
+  // Dark crimson storm tint outside the safe circle using even-odd fill
+  ctx.fillStyle = "rgba(225, 29, 72, 0.16)";
+  ctx.beginPath();
+  ctx.rect(0, 0, arenaW, arenaH);
+  ctx.arc(z.cx, z.cy, z.radius, 0, Math.PI * 2, true);
+  ctx.fill("evenodd");
+
+  ctx.strokeStyle = "#f43f5e";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath();
+  ctx.arc(z.cx, z.cy, z.radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function updateMapObjects(dt, arena, fighters) {
   if (!state.powerups) state.powerups = [];
+  ensureDestructibles(arena);
   const arenaW = getArenaWidth(arena);
   const arenaH = getArenaHeight(arena);
 
@@ -172,6 +326,20 @@ export function drawMapObjects(ctx, arena, time) {
     }
   }
 
+  for (const d of state.destructibles || []) {
+    if (d.hp <= 0 || d.hp >= d.maxHp) continue;
+    const bw = 46;
+    const bh = 6;
+    const bx = d.x - bw * 0.5;
+    const by = d.y - d.h * 0.5 - 12;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = d.type === "barrel_tnt" ? "#ef4444" : "#f59e0b";
+    ctx.fillRect(bx, by, bw * (d.hp / d.maxHp), bh);
+    ctx.restore();
+  }
+
   for (const p of state.powerups || []) {
     const pz = (p.z || 0) + Math.sin(p.bob) * 5;
     const py = p.y - 22 - pz;
@@ -220,11 +388,37 @@ export function drawBattleRadar(ctx, cvWidth, cvHeight, arena, fighters) {
   ctx.stroke();
 
   // Powerups on 2D radar
+  for (const d of state.destructibles || []) {
+    if (d.hp <= 0 || d.hp >= d.maxHp) continue;
+    const bw = 46;
+    const bh = 6;
+    const bx = d.x - bw * 0.5;
+    const by = d.y - d.h * 0.5 - 12;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = d.type === "barrel_tnt" ? "#ef4444" : "#f59e0b";
+    ctx.fillRect(bx, by, bw * (d.hp / d.maxHp), bh);
+    ctx.restore();
+  }
+
   for (const p of state.powerups || []) {
     const px = rx + 6 + (p.x / arenaW) * (rw - 12);
     const py = ry + 6 + (p.y / arenaH) * (rh - 12);
     ctx.fillStyle = p.color;
     ctx.fillRect(px - 2, py - 2, 4, 4);
+  }
+
+  // BR safe zone ring on radar
+  if (state.brZone?.active) {
+    const zx = rx + 6 + (state.brZone.cx / arenaW) * (rw - 12);
+    const zy = ry + 6 + (state.brZone.cy / arenaH) * (rh - 12);
+    const zr = (state.brZone.radius / arenaW) * (rw - 12);
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(zx, zy, Math.max(4, zr), 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   // Fighters on 2D radar

@@ -21,6 +21,7 @@ const ACTION_LABELS = [
   ["attack", "Tuyệt chiêu"],
   ["skill1", "Xoáy (35⚡)"],
   ["skill2", "Địa chấn (65⚡)"],
+  ["ult", "Thức Tỉnh (100⚡)"],
 ];
 
 export function setupModals() {
