@@ -116,8 +116,8 @@ export function startBossRaid() {
   $("#battle-modal").classList.add("hidden");
   $("#boss-enrage-tag").classList.add("hidden");
   $("#hud-p2-hint").textContent = state.bossCoop
-    ? "CO-OP: P1 (WASD+FGHJ) & P2 (Mũi tên+KLUI) cùng tiêu diệt Mahoraga!"
-    : "SOLO: WASD + F(Đánh) G(Chiêu) H(Xoáy 35⚡) J(Địa chấn 65⚡) S(Đỡ) Shift(Lướt)";
+    ? "CO-OP: P1 (WASD+Space+FGHJ) & P2 (↑←↓→+Num0+KLUI) cùng tiêu diệt Mahoraga!"
+    : "SOLO: WASD/↑←↓→(Đi) • Space(Nhảy) Q(Đỡ) Shift(Lướt) • H(Đánh) J(Chiêu) K(35⚡) L(65⚡)";
 
   const strip = $("#boss-heroes-strip");
   strip.innerHTML = "";

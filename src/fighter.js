@@ -488,8 +488,9 @@ export class Fighter {
       }
     } else if (this.isAttacking()) {
       const cfg = MOVE_CONFIG[this.state];
-      this.vx *= Math.pow(0.03, dt);
-      this.vy *= Math.pow(0.03, dt);
+      const damp = this.grounded ? Math.pow(0.03, dt) : Math.pow(0.35, dt);
+      this.vx *= damp;
+      this.vy *= damp;
 
       // Projectile for ranged fighters or signature attack slash wave
       if (this.state === "attack" && !this.projectileFired && this.stateTime >= cfg.duration * 0.35) {

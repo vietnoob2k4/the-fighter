@@ -338,10 +338,10 @@ function startMatch() {
     f2.name +
     (state.mode === "ai" ? " (AI)" : isNetMode() && net.role === "client" ? " (BẠN)" : "");
   $("#hud-p2-hint").textContent =
-    state.mode === "ai"
-      ? "Chế độ 1P VS AI — Bấm ESC để tạm dừng"
+    state.mode === "ai" || state.mode === "training"
+      ? "Chơi 1 mình: WASD/↑←↓→(Đi) • Space(Nhảy) Q(Đỡ) Shift(Lướt) • H(Đánh) J(Chiêu) K(35⚡) L(65⚡)"
       : isNetMode()
-      ? `Chế độ ${state.mode.toUpperCase()} — Bạn có thể dùng WASD+FGHJ hoặc Mũi tên+KLUI`
+      ? `Chế độ ${state.mode.toUpperCase()} — WASD/↑←↓→ • Space(Nhảy) • Đánh: H J K L`
       : "P2: ↑←↓→(Đi) + K(Đánh) L(Chiêu) U(Xoáy 35⚡) I(Địa chấn 65⚡) /(Đỡ) R.Shift(Lướt)";
 
   showScreen("battle");

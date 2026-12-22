@@ -105,9 +105,9 @@ export function startBattleRoyale() {
   $("#battle-modal").classList.add("hidden");
   $("#br-mode-badge").textContent =
     state.brSubMode === "one-life" ? "SINH TỒN • CHẾT 1 LẦN" : "VÔ HẠN MẠNG • ĐẾN CUỐI GIỜ";
-  $("#hud-p2-hint").textContent = state.brTwoPlayers
-    ? "P1: WASD+FGHJ • P2: Mũi tên+KLUI • Chúc sống sót!"
-    : "P1: WASD + F(Đánh) G(Chiêu) H(Xoáy 35⚡) J(Địa chấn 65⚡) S(Đỡ) Shift(Lướt)";
+  $("#hud-p2-hint").textContent = state.brTwoPlayers && !state.brOnline
+    ? "P1: WASD+Space+FGHJ • P2: ↑←↓→+Num0+KLUI • Chúc sống sót!"
+    : "Chơi 1 mình: WASD/↑←↓→(Đi) • Space(Nhảy) Q(Đỡ) Shift(Lướt) • H(Đánh) J(Chiêu) K(35⚡) L(65⚡)";
 
   const strip = $("#br-roster-strip");
   strip.innerHTML = "";

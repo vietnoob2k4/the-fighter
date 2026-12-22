@@ -29,7 +29,7 @@ export function checkHit(attacker, defender, dt) {
   const box = attacker.getActiveAttackBox();
   if (!box) return;
   const hurt = defender.getHurtbox();
-  if (Math.abs((box.z || 0) - (hurt.z || 0)) > 75) return;
+  if (Math.abs((box.z || 0) - (hurt.z || 0)) > 140) return;
   if (!rectsOverlap(box, hurt)) return;
 
   const cfg = box.cfg;

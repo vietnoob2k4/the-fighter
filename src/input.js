@@ -159,13 +159,13 @@ export function readNetClientInput() {
     down: keysDown.has(b1.down) || keysDown.has(b2.down),
     left: keysDown.has(b1.left) || keysDown.has(b2.left),
     right: keysDown.has(b1.right) || keysDown.has(b2.right),
-    jumpPressed: keysPressed.has(b1.jump) || keysPressed.has(b2.jump),
+    jumpPressed: keysPressed.has(b1.jump) || keysPressed.has(b2.jump) || keysPressed.has("Space"),
     block: keysDown.has(b1.block) || keysDown.has(b2.block),
     dash: keysPressed.has(b1.dash) || keysPressed.has(b2.dash) || keysPressed.has("ShiftRight"),
-    melee: keysPressed.has(b1.melee) || keysPressed.has(b2.melee) || keysPressed.has("Numpad1"),
-    attack: keysPressed.has(b1.attack) || keysPressed.has(b2.attack) || keysPressed.has("Numpad2"),
-    skill1: keysPressed.has(b1.skill1) || keysPressed.has(b2.skill1) || keysPressed.has("Numpad3"),
-    skill2: keysPressed.has(b1.skill2) || keysPressed.has(b2.skill2) || keysPressed.has("Numpad4"),
+    melee: keysPressed.has("KeyH") || keysPressed.has("KeyF") || keysPressed.has("Numpad1"),
+    attack: keysPressed.has("KeyJ") || keysPressed.has("KeyG") || keysPressed.has("Numpad2"),
+    skill1: keysPressed.has("KeyK") || keysPressed.has("KeyU") || keysPressed.has("Numpad3"),
+    skill2: keysPressed.has("KeyL") || keysPressed.has("KeyI") || keysPressed.has("Numpad4"),
   };
   return mergeInput(kb, readGamepad(1));
 }
