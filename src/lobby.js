@@ -342,8 +342,10 @@ export function serializeFighter(f) {
   return {
     x: Math.round(f.x * 10) / 10,
     y: Math.round(f.y * 10) / 10,
+    z: Math.round((f.z || 0) * 10) / 10,
     vx: Math.round(f.vx),
     vy: Math.round(f.vy),
+    vz: Math.round(f.vz || 0),
     facing: f.facing,
     hp: f.hp,
     energy: Math.round(f.energy * 10) / 10,
@@ -370,8 +372,10 @@ export function applyFighterSnap(f, s) {
     f.x = s.x;
     f.y = s.y;
   }
+  f.z = s.z || 0;
   f.vx = s.vx;
   f.vy = s.vy;
+  f.vz = s.vz || 0;
   f.facing = s.facing;
   f.hp = s.hp;
   f.energy = s.energy;

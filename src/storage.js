@@ -2,14 +2,16 @@
  * Persistent stats, match history, and keybind storage via localStorage.
  */
 const STATS_KEY = "mv_brawl_stats_v1";
-const KEYS_KEY = "mv_brawl_keybinds_v1";
+const KEYS_KEY = "mv_brawl_keybinds_v2";
 
 export const DEFAULT_KEYBINDS = {
   1: {
+    up: "KeyW",
+    down: "KeyS",
     left: "KeyA",
     right: "KeyD",
-    jump: "KeyW",
-    block: "KeyS",
+    jump: "Space",
+    block: "KeyQ",
     dash: "ShiftLeft",
     melee: "KeyF",
     attack: "KeyG",
@@ -17,11 +19,13 @@ export const DEFAULT_KEYBINDS = {
     skill2: "KeyJ",
   },
   2: {
+    up: "ArrowUp",
+    down: "ArrowDown",
     left: "ArrowLeft",
     right: "ArrowRight",
-    jump: "ArrowUp",
-    block: "ArrowDown",
-    dash: "Slash",
+    jump: "Numpad0",
+    block: "Slash",
+    dash: "ShiftRight",
     melee: "KeyK",
     attack: "KeyL",
     skill1: "KeyU",

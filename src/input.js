@@ -35,7 +35,8 @@ export function formatKeyCode(code) {
     .replace("ArrowDown", "↓")
     .replace("ShiftLeft", "L.Shift")
     .replace("ShiftRight", "R.Shift")
-    .replace("Slash", "/");
+    .replace("Slash", "/")
+    .replace("Numpad0", "Num0");
 }
 
 export function setupInput({ onTogglePause, onStartMatch }) {
@@ -115,11 +116,12 @@ function readGamepad(slot) {
   const prevUp = prev._up || false;
 
   const out = {
+    up: down(12) || axY < -0.35,
+    down: down(13) || axY > 0.35,
     left: down(14) || axX < -0.35,
     right: down(15) || axX > 0.35,
-    jumpPressed: (upNow && !prevUp) || pressed(0),
-    down: down(13) || axY > 0.55,
-    block: down(13) || axY > 0.55 || down(6),
+    jumpPressed: pressed(0),
+    block: down(6),
     dash: pressed(5) || pressed(1),
     melee: pressed(2),
     attack: pressed(3),
@@ -128,7 +130,6 @@ function readGamepad(slot) {
   };
 
   const snap = btns.map((b) => Boolean(b?.pressed));
-  snap._up = upNow;
   prevPadState[slot - 1] = snap;
   return out;
 }
@@ -136,10 +137,11 @@ function readGamepad(slot) {
 function mergeInput(kb, gp) {
   if (!gp) return kb;
   return {
+    up: kb.up || gp.up,
+    down: kb.down || gp.down,
     left: kb.left || gp.left,
     right: kb.right || gp.right,
     jumpPressed: kb.jumpPressed || gp.jumpPressed,
-    down: kb.down || gp.down,
     block: kb.block || gp.block,
     dash: kb.dash || gp.dash,
     melee: kb.melee || gp.melee,
@@ -153,10 +155,11 @@ export function readNetClientInput() {
   const b1 = keybinds[1];
   const b2 = keybinds[2];
   const kb = {
+    up: keysDown.has(b1.up) || keysDown.has(b2.up),
+    down: keysDown.has(b1.down) || keysDown.has(b2.down),
     left: keysDown.has(b1.left) || keysDown.has(b2.left),
     right: keysDown.has(b1.right) || keysDown.has(b2.right),
     jumpPressed: keysPressed.has(b1.jump) || keysPressed.has(b2.jump),
-    down: keysDown.has(b1.block) || keysDown.has(b2.block),
     block: keysDown.has(b1.block) || keysDown.has(b2.block),
     dash: keysPressed.has(b1.dash) || keysPressed.has(b2.dash) || keysPressed.has("ShiftRight"),
     melee: keysPressed.has(b1.melee) || keysPressed.has(b2.melee) || keysPressed.has("Numpad1"),
@@ -184,10 +187,11 @@ export function readPlayerInput(slot) {
   const kb =
     slot === 1
       ? {
+          up: keysDown.has(b.up),
+          down: keysDown.has(b.down),
           left: keysDown.has(b.left),
           right: keysDown.has(b.right),
           jumpPressed: keysPressed.has(b.jump),
-          down: keysDown.has(b.block),
           block: keysDown.has(b.block),
           dash: keysPressed.has(b.dash),
           melee: keysPressed.has(b.melee),
@@ -196,10 +200,11 @@ export function readPlayerInput(slot) {
           skill2: keysPressed.has(b.skill2),
         }
       : {
+          up: keysDown.has(b.up),
+          down: keysDown.has(b.down),
           left: keysDown.has(b.left),
           right: keysDown.has(b.right),
           jumpPressed: keysPressed.has(b.jump),
-          down: keysDown.has(b.block),
           block: keysDown.has(b.block),
           dash: keysPressed.has(b.dash) || keysPressed.has("ShiftRight"),
           melee: keysPressed.has(b.melee) || keysPressed.has("Numpad1"),

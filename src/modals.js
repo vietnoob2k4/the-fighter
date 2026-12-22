@@ -10,6 +10,8 @@ import { $, state } from "./state.js";
 import { loadStats, resetStats } from "./storage.js";
 
 const ACTION_LABELS = [
+  ["up", "Đi lên"],
+  ["down", "Đi xuống"],
   ["left", "Sang trái"],
   ["right", "Sang phải"],
   ["jump", "Nhảy"],

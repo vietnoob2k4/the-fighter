@@ -1,8 +1,8 @@
-import { FLOOR_Y, getArenaWidth } from "./arenas.js";
+import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
 import { audio } from "./audio.js";
 
 const GRAVITY = 1950;
-const JUMP_VEL = -760;
+const JUMP_VEL = 720;
 const SPRITE_SCALE = 0.72;
 
 const MOVE_CONFIG = {
@@ -79,6 +79,7 @@ export class Fighter {
     meta,
     image,
     x,
+    y = 520,
     facing,
     isAI = false,
     aiDiff = "normal",
@@ -118,10 +119,14 @@ export class Fighter {
     this.lastAttacker = null;
 
     this.x = x;
-    this.y = FLOOR_Y;
+    this.y = y;
+    this.z = 0;
     this.vx = 0;
     this.vy = 0;
+    this.vz = 0;
     this.facing = facing; // 1 = right, -1 = left
+    this.aimX = facing;
+    this.aimY = 0;
 
     this.grounded = true;
     this.jumpsLeft = 2;
@@ -154,14 +159,18 @@ export class Fighter {
     this.trainingBehavior = "idle"; // idle | block | jump | fight
   }
 
-  resetForRound(x, facing) {
+  resetForRound(x, facing, y = 520) {
     this.hp = this.maxHp;
     this.energy = 50;
     this.x = x;
-    this.y = FLOOR_Y;
+    this.y = y;
+    this.z = 0;
     this.vx = 0;
     this.vy = 0;
+    this.vz = 0;
     this.facing = facing;
+    this.aimX = facing;
+    this.aimY = 0;
     this.grounded = true;
     this.jumpsLeft = 2;
     this.state = "idle";
@@ -212,32 +221,39 @@ export class Fighter {
     this.projectileFired = false;
 
     if (moveName === "skill2" && this.grounded) {
-      this.vy = -340;
+      this.vz = 340;
       this.grounded = false;
       audio.skill();
-      vfx.spawnRing(this.x, this.y - 30, this.meta.color, 90, 0.25);
+      vfx.spawnRing(this.x, this.y - this.z - 20, this.meta.color, 90, 0.25);
     } else if (moveName === "skill1") {
       audio.skill();
-      vfx.spawnRing(this.x, this.y - 45, this.meta.accent, 85, 0.25);
+      vfx.spawnRing(this.x, this.y - this.z - 35, this.meta.accent, 85, 0.25);
     } else {
       audio.whoosh();
     }
 
-    this.vx = this.facing * cfg.lunge;
+    const len = Math.hypot(this.aimX, this.aimY) || 1;
+    this.vx = (this.aimX / len) * cfg.lunge;
+    this.vy = (this.aimY / len) * cfg.lunge * 0.7;
     return true;
   }
 
-  startDash(dir, vfx) {
+  startDash(dirX, dirY, vfx) {
     if (this.dashCooldown > 0) return false;
     this.state = "dash";
     this.stateTime = 0;
     this.dashCooldown = 0.55;
     this.invulnTimer = 0.18;
-    this.facing = dir;
-    this.vx = dir * 820;
-    this.vy = Math.min(this.vy, 0);
+    const len = Math.hypot(dirX, dirY) || 1;
+    const nx = dirX / len;
+    const ny = dirY / len;
+    if (nx !== 0) this.facing = nx > 0 ? 1 : -1;
+    this.aimX = nx;
+    this.aimY = ny;
+    this.vx = nx * 820;
+    this.vy = ny * 720;
     audio.dash();
-    vfx.spawnDust(this.x, this.y, dir, 7);
+    vfx.spawnDust(this.x, this.y, this.facing, 7);
     return true;
   }
 
@@ -245,14 +261,21 @@ export class Fighter {
     if (this.state === "ko" || this.invulnTimer > 0) return { hit: false, blocked: false };
 
     const isBlocking = this.state === "block" && Math.sign(attacker.x - this.x) === this.facing;
+    const dx = this.x - attacker.x;
+    const dy = this.y - attacker.y;
+    const dLen = Math.hypot(dx, dy) || 1;
+    const nx = dx / dLen;
+    const ny = dy / dLen;
+
     if (isBlocking) {
       const chip = Math.max(4, Math.round(dmg * 0.22));
       this.hp = Math.max(1, this.hp - chip);
-      this.vx = Math.sign(this.x - attacker.x || 1) * knockX * 0.45;
+      this.vx = nx * knockX * 0.45;
+      this.vy = ny * knockX * 0.35;
       this.hitFlash = 0.08;
       audio.block();
-      vfx.spawnHitSparks(this.x + this.facing * 24, this.y - 60, "#94a3b8", 8, 240);
-      vfx.spawnDamageText(this.x, this.y - 110, `ĐỠ! -${chip}`, "#cbd5e1", false);
+      vfx.spawnHitSparks(this.x + this.facing * 24, this.y - this.z - 55, "#94a3b8", 8, 240);
+      vfx.spawnDamageText(this.x, this.y - this.z - 110, `ĐỠ! -${chip}`, "#cbd5e1", false);
       return { hit: true, blocked: true, dmg: chip };
     }
 
@@ -264,28 +287,30 @@ export class Fighter {
     attacker.comboCount += 1;
     attacker.comboTimer = 1.65;
 
-    const pushDir = this.x >= attacker.x ? 1 : -1;
-    this.vx = pushDir * knockX;
-    this.vy = knockY;
-    if (knockY < -50) this.grounded = false;
+    this.vx = nx * knockX;
+    this.vy = ny * knockX * 0.75;
+    if (knockY < -50) {
+      this.vz = Math.abs(knockY);
+      this.grounded = false;
+    }
 
     if (this.hp <= 0) {
       this.state = "ko";
       this.stateTime = 0;
       this.deaths += 1;
       attacker.kills += 1;
-      this.vy = -420;
-      this.vx = pushDir * 380;
+      this.vz = 420;
+      this.vx = nx * 380;
+      this.vy = ny * 260;
       this.grounded = false;
       audio.ko();
-      vfx.spawnRing(this.x, this.y - 55, "#ef4444", 170, 0.45);
-      vfx.spawnHitSparks(this.x, this.y - 55, "#fde047", 28, 520);
-      vfx.spawnDamageText(this.x, this.y - 120, "K.O.!", "#facc15", true);
+      vfx.spawnRing(this.x, this.y - this.z - 55, "#ef4444", 170, 0.45);
+      vfx.spawnHitSparks(this.x, this.y - this.z - 55, "#fde047", 28, 520);
+      vfx.spawnDamageText(this.x, this.y - this.z - 120, "K.O.!", "#facc15", true);
     } else if (this.isBoss && (this.state === "skill1" || this.state === "skill2")) {
-      // Boss has Super Armor during heavy skills (takes damage without flinching)
       audio.hit(isSkill || dmg >= 100);
-      vfx.spawnHitSparks(this.x, this.y - 75, attacker.meta.accent, 10, 280);
-      vfx.spawnDamageText(this.x, this.y - 140, `-${dmg}`, "#fde047", false);
+      vfx.spawnHitSparks(this.x, this.y - this.z - 75, attacker.meta.accent, 10, 280);
+      vfx.spawnDamageText(this.x, this.y - this.z - 140, `-${dmg}`, "#fde047", false);
     } else {
       this.state = "hitstun";
       this.hitstunTimer = this.isBoss ? hitstun * 0.55 : hitstun;
@@ -293,14 +318,14 @@ export class Fighter {
       audio.hit(isSkill || dmg >= 100);
       vfx.spawnHitSparks(
         this.x,
-        this.y - 58,
+        this.y - this.z - 58,
         attacker.meta.accent,
         isSkill ? 20 : 12,
         isSkill ? 460 : 320
       );
       vfx.spawnDamageText(
         this.x,
-        this.y - 115,
+        this.y - this.z - 115,
         `-${dmg}`,
         dmg >= 140 ? "#facc15" : "#ffffff",
         dmg >= 140
@@ -317,36 +342,39 @@ export class Fighter {
     if (progress < cfg.activeStart || progress > cfg.activeEnd) return null;
 
     const rx = cfg.rangeX * this.scale;
-    const ry = cfg.rangeY * this.scale;
+    const ry = cfg.rangeY * 0.55 * this.scale;
 
     if (this.state === "skill1" || this.state === "skill2") {
       return {
         x: this.x - rx,
-        y: this.y - ry - 10,
+        y: this.y - ry,
         w: rx * 2,
-        h: ry + 20,
+        h: ry * 2,
+        z: this.z,
         cfg,
       };
     }
 
-    const x0 = this.facing > 0 ? this.x - 10 : this.x - rx;
+    const x0 = this.facing > 0 ? this.x - 12 : this.x - rx;
     return {
       x: x0,
-      y: this.y - ry - 15,
-      w: rx + 10,
-      h: ry + 15,
+      y: this.y - ry,
+      w: rx + 12,
+      h: ry * 2,
+      z: this.z,
       cfg,
     };
   }
 
   getHurtbox() {
     const hw = 28 * this.scale;
-    const hh = 112 * this.scale;
+    const hh = 24 * this.scale;
     return {
       x: this.x - hw,
       y: this.y - hh,
       w: hw * 2,
-      h: hh,
+      h: hh * 2,
+      z: this.z,
     };
   }
 
@@ -366,13 +394,15 @@ export class Fighter {
     return best;
   }
 
-  respawn(x) {
+  respawn(x, y = 520) {
     this.hp = this.maxHp;
     this.energy = 50;
     this.x = x;
-    this.y = 260;
+    this.y = y;
+    this.z = 220;
     this.vx = 0;
     this.vy = 0;
+    this.vz = 0;
     this.grounded = false;
     this.jumpsLeft = 2;
     this.state = "jump";
@@ -430,9 +460,11 @@ export class Fighter {
     // State machine
     if (this.state === "ko" || this.state === "victory") {
       this.vx *= Math.pow(0.08, dt);
+      this.vy *= Math.pow(0.08, dt);
     } else if (this.state === "hitstun") {
       this.hitstunTimer -= dt;
       this.vx *= Math.pow(0.04, dt);
+      this.vy *= Math.pow(0.04, dt);
       if (this.hitstunTimer <= 0) {
         this.state = this.grounded ? "idle" : "jump";
         this.stateTime = 0;
@@ -441,7 +473,7 @@ export class Fighter {
       if (Math.floor(this.stateTime * 60) % 2 === 0) {
         this.afterimages.push({
           x: this.x,
-          y: this.y,
+          y: this.y - this.z,
           facing: this.facing,
           frame: this.getCurrentFrame(),
           life: 0.16,
@@ -452,27 +484,38 @@ export class Fighter {
         this.state = this.grounded ? "idle" : "jump";
         this.stateTime = 0;
         this.vx *= 0.4;
+        this.vy *= 0.4;
       }
     } else if (this.isAttacking()) {
       const cfg = MOVE_CONFIG[this.state];
       this.vx *= Math.pow(0.03, dt);
+      this.vy *= Math.pow(0.03, dt);
 
       // Projectile for ranged fighters or signature attack slash wave
       if (this.state === "attack" && !this.projectileFired && this.stateTime >= cfg.duration * 0.35) {
         this.projectileFired = true;
         if (this.meta.ranged) {
+          let pdx = this.aimX;
+          let pdy = this.aimY;
+          if (opponent && Math.hypot(opponent.x - this.x, opponent.y - this.y) < 620) {
+            pdx = opponent.x - this.x;
+            pdy = opponent.y - this.y;
+          }
+          const plen = Math.hypot(pdx, pdy) || 1;
           projectiles.push({
             owner: this,
-            x: this.x + this.facing * 45,
-            y: this.y - 64,
-            vx: this.facing * 680,
+            x: this.x + (pdx / plen) * 40,
+            y: this.y - this.z - 52 + (pdy / plen) * 20,
+            groundY: this.y + (pdy / plen) * 24,
+            vx: (pdx / plen) * 680,
+            vy: (pdy / plen) * 680,
             radius: 22,
             damage: Math.round(92 * this.getPowerMult()),
             color: this.meta.accent,
-            life: 1.1,
+            life: 1.15,
           });
         } else {
-          vfx.spawnSlash(this.x + this.facing * 42, this.y - 60, this.facing, this.meta.accent, 68);
+          vfx.spawnSlash(this.x + this.facing * 42, this.y - this.z - 60, this.facing, this.meta.accent, 68);
         }
       }
 
@@ -495,12 +538,14 @@ export class Fighter {
         this.stateTime = 0;
       }
     } else {
-      // Neutral movement & actions
-      const moveDir = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
+      // Neutral 4-way Top-Down movement & actions
+      const moveX = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
+      const moveY = (ctrl.down ? 1 : 0) - (ctrl.up ? 1 : 0);
 
       if (ctrl.dash) {
-        const dDir = moveDir !== 0 ? moveDir : this.facing;
-        if (this.startDash(dDir, vfx)) return;
+        const dx = moveX !== 0 || moveY !== 0 ? moveX : this.facing;
+        const dy = moveX !== 0 || moveY !== 0 ? moveY : 0;
+        if (this.startDash(dx, dy, vfx)) return;
       }
 
       if (ctrl.skill2 && this.startMove("skill2", vfx)) return;
@@ -511,96 +556,70 @@ export class Fighter {
       if (ctrl.block && this.grounded) {
         this.state = "block";
         this.vx = 0;
+        this.vy = 0;
         if (opponent) this.facing = opponent.x >= this.x ? 1 : -1;
       } else {
-        if (ctrl.down && this.grounded && this.y < FLOOR_Y - 5) {
-          this.dropThroughTimer = 0.22;
-          this.grounded = false;
-        }
-
         if (ctrl.jumpPressed && this.jumpsLeft > 0) {
-          this.vy = JUMP_VEL;
+          this.vz = JUMP_VEL;
           this.grounded = false;
           this.jumpsLeft -= 1;
           audio.jump();
-          vfx.spawnDust(this.x, this.y, moveDir || this.facing, 5);
+          vfx.spawnDust(this.x, this.y, moveX || this.facing, 5);
         }
 
         const speedMult = this.speedBuffTimer > 0 ? 1.32 : 1;
-        this.vx = moveDir * this.meta.speed * speedMult;
-        if (moveDir !== 0) {
-          this.facing = moveDir;
+        const len = Math.hypot(moveX, moveY);
+        if (len > 0) {
+          const nx = moveX / len;
+          const ny = moveY / len;
+          this.vx = nx * this.meta.speed * speedMult;
+          this.vy = ny * this.meta.speed * 0.85 * speedMult;
+          if (moveX !== 0) this.facing = moveX > 0 ? 1 : -1;
+          this.aimX = nx;
+          this.aimY = ny;
           this.state = this.grounded ? "run" : "jump";
         } else {
+          this.vx = 0;
+          this.vy = 0;
           this.state = this.grounded ? "idle" : "jump";
           if (opponent && this.grounded) {
             this.facing = opponent.x >= this.x ? 1 : -1;
+            this.aimX = this.facing;
+            this.aimY = 0;
           }
         }
       }
     }
 
-    // Physics integration
-    const prevY = this.y;
+    // 2.5D Physics integration (X, Y ground plane + Z height)
     if (!this.grounded) {
-      this.vy += GRAVITY * dt;
+      this.vz -= GRAVITY * dt;
+      this.z += this.vz * dt;
+      if (this.z <= 0) {
+        this.z = 0;
+        this.vz = 0;
+        this.grounded = true;
+        this.jumpsLeft = 2;
+        vfx.spawnDust(this.x, this.y, 0, 4);
+      }
     }
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Arena horizontal bounds
+    // Arena 2D ground bounds
     const arenaW = getArenaWidth(arena);
+    const arenaH = getArenaHeight(arena);
     this.x = Math.max(55, Math.min(arenaW - 55, this.x));
-
-    // Platform & floor collisions
-    let landed = false;
-    if (this.vy >= 0 && this.dropThroughTimer <= 0 && this.state !== "ko") {
-      for (const plat of arena.platforms) {
-        if (
-          this.x >= plat.x - 10 &&
-          this.x <= plat.x + plat.w + 10 &&
-          prevY <= plat.y + 8 &&
-          this.y >= plat.y
-        ) {
-          this.y = plat.y;
-          this.vy = 0;
-          landed = true;
-          break;
-        }
-      }
-    }
-
-    if (!landed && this.y >= FLOOR_Y) {
-      this.y = FLOOR_Y;
-      this.vy = 0;
-      landed = true;
-    }
-
-    if (landed) {
-      if (!this.grounded && this.vy === 0) {
-        vfx.spawnDust(this.x, this.y, 0, 4);
-      }
-      this.grounded = true;
-      this.jumpsLeft = 2;
-    } else if (this.y < FLOOR_Y) {
-      // Check if walked off platform
-      let onPlat = false;
-      for (const plat of arena.platforms) {
-        if (this.x >= plat.x - 10 && this.x <= plat.x + plat.w + 10 && Math.abs(this.y - plat.y) < 3) {
-          onPlat = true;
-          break;
-        }
-      }
-      if (!onPlat) this.grounded = false;
-    }
+    this.y = Math.max(TOP_WALL_H + 28, Math.min(arenaH - 34, this.y));
   }
 
   computeAI(dt, opponent) {
     const out = {
+      up: false,
+      down: false,
       left: false,
       right: false,
       jumpPressed: false,
-      down: false,
       block: false,
       dash: false,
       melee: false,
@@ -611,8 +630,8 @@ export class Fighter {
     if (!opponent || opponent.state === "ko") return out;
 
     const dx = opponent.x - this.x;
-    const dist = Math.abs(dx);
     const dy = opponent.y - this.y;
+    const dist = Math.hypot(dx, dy);
 
     const reaction =
       this.aiDiff === "insane"
@@ -624,8 +643,7 @@ export class Fighter {
         : 0.28;
     this.aiTimer -= dt;
 
-    // Reactive defense
-    if (opponent.isAttacking() && dist < 145) {
+    if (opponent.isAttacking() && dist < 140) {
       const blockChance =
         this.aiDiff === "insane"
           ? 0.82
@@ -644,19 +662,17 @@ export class Fighter {
       this.aiTimer = reaction + Math.random() * (this.aiDiff === "insane" ? 0.05 : 0.12);
       const roll = Math.random();
 
-      if (dist > 140) {
-        if (this.meta.ranged && dist < 420 && roll < 0.38) {
+      if (dist > 125) {
+        if (this.meta.ranged && dist < 440 && roll < 0.4) {
           out.attack = true;
         } else if (
-          dist > 240 &&
+          dist > 250 &&
           roll < (this.aiDiff === "insane" ? 0.45 : 0.22) &&
           this.dashCooldown <= 0
         ) {
           out.dash = true;
         }
-        this.aiAction = dx > 0 ? "right" : "left";
       } else {
-        this.aiAction = null;
         if (
           this.energy >= 65 &&
           roll < (this.aiDiff === "insane" ? 0.65 : this.aiDiff === "hard" ? 0.5 : 0.28)
@@ -670,17 +686,15 @@ export class Fighter {
           out.attack = true;
         }
       }
-
-      if (dy < -80 && roll < 0.35) {
-        out.jumpPressed = true;
-      }
     }
 
-    if (this.aiAction === "right") out.right = true;
-    if (this.aiAction === "left") out.left = true;
-    if (dist > 95) {
+    if (Math.abs(dx) > 72) {
       if (dx > 0) out.right = true;
       else out.left = true;
+    }
+    if (Math.abs(dy) > 26) {
+      if (dy > 0) out.down = true;
+      else out.up = true;
     }
 
     return out;
@@ -728,12 +742,13 @@ export class Fighter {
 
   draw(ctx) {
     if (this.eliminated) return;
+    const drawY = this.y - this.z;
     // Ground shadow
-    const shadowScale = Math.max(0.35, 1 - (FLOOR_Y - this.y) / 420);
+    const shadowScale = Math.max(0.4, 1 - this.z / 320);
     ctx.save();
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
     ctx.beginPath();
-    ctx.ellipse(this.x, FLOOR_Y + 3, 38 * shadowScale, 9 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(this.x, this.y + 3, 38 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -750,7 +765,7 @@ export class Fighter {
       ctx.fillStyle = "rgba(245, 158, 11, 0.12)";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(this.x, this.y - 75, 58, 86, 0, 0, Math.PI * 2);
+      ctx.ellipse(this.x, drawY - 75, 58, 86, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -764,7 +779,7 @@ export class Fighter {
       ctx,
       frame,
       this.x,
-      this.y,
+      drawY,
       this.facing,
       alpha,
       this.hitFlash > 0 ? "#ffffff" : null
@@ -777,7 +792,7 @@ export class Fighter {
       ctx.fillStyle = this.slot === 1 ? "rgba(56,189,248,0.16)" : "rgba(251,113,133,0.16)";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(this.x + this.facing * 12, this.y - 58, 52, -1.1, 1.1, this.facing < 0);
+      ctx.arc(this.x + this.facing * 12, drawY - 58, 52, -1.1, 1.1, this.facing < 0);
       ctx.stroke();
       ctx.fill();
       ctx.restore();
@@ -790,7 +805,7 @@ export class Fighter {
       ctx.lineWidth = 2.5;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
-      ctx.ellipse(this.x, this.y - 58 * this.scale, 42 * this.scale, 64 * this.scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(this.x, drawY - 58 * this.scale, 42 * this.scale, 64 * this.scale, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -803,7 +818,7 @@ export class Fighter {
     ctx.strokeStyle = "rgba(0,0,0,0.9)";
     ctx.lineWidth = 3;
     const tag = this.label || (this.isAI ? "AI" : `P${this.slot}`);
-    const tagY = this.y - 134 * this.scale;
+    const tagY = drawY - 134 * this.scale;
     ctx.strokeText(tag, this.x, tagY);
     ctx.fillText(tag, this.x, tagY);
     ctx.restore();

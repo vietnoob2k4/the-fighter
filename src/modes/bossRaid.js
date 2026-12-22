@@ -1,4 +1,4 @@
-import { ARENAS, FLOOR_Y, getArenaWidth } from "../arenas.js";
+import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "../arenas.js";
 import { audio } from "../audio.js";
 import { checkHit, updateProjectiles } from "../combat.js";
 import { Fighter } from "../fighter.js";
@@ -16,6 +16,11 @@ export function startBossRaid() {
   vfx.clear();
 
   const regenRate = state.hpRegen ? 25 : 0;
+  const arena = ARENAS[state.arenaIdx];
+  const arenaW = getArenaWidth(arena);
+  const arenaH = getArenaHeight(arena);
+  const midY = (TOP_WALL_H + arenaH) * 0.5;
+
   const f1 = state.roster[state.p1Idx];
   state.bossHeroes.push(
     new Fighter({
@@ -23,6 +28,7 @@ export function startBossRaid() {
       meta: f1,
       image: state.images.get(f1.id),
       x: 240,
+      y: midY - 60,
       facing: 1,
       isAI: false,
       label: "P1",
@@ -40,7 +46,8 @@ export function startBossRaid() {
         slot: 2,
         meta: f2,
         image: state.images.get(f2.id),
-        x: 370,
+        x: 340,
+        y: midY + 60,
         facing: 1,
         isAI: false,
         label: "P2",
@@ -65,7 +72,8 @@ export function startBossRaid() {
         slot: state.bossHeroes.length + 1,
         meta,
         image: state.images.get(meta.id),
-        x: 160 + a * 110,
+        x: 180 + a * 110,
+        y: midY + (a % 2 === 0 ? -110 : 110),
         facing: 1,
         isAI: true,
         aiDiff: state.aiDiff,
@@ -79,12 +87,12 @@ export function startBossRaid() {
   }
 
   const bossScale = state.hpScale * (1 + (state.bossHeroes.length - 1) * 0.45);
-  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
   state.bossEntity = new Fighter({
     slot: 99,
     meta: state.bossMeta,
     image: state.images.get(state.bossMeta.id),
     x: arenaW - 280,
+    y: midY,
     facing: -1,
     isAI: true,
     aiDiff: state.aiDiff === "easy" ? "normal" : "insane",
@@ -102,7 +110,7 @@ export function startBossRaid() {
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
   state.camX = arenaW / 2;
-  state.camY = FLOOR_Y - 135;
+  state.camY = midY;
   state.camZoom = arenaW > 1800 ? 0.65 : 0.85;
 
   $("#battle-modal").classList.add("hidden");
@@ -206,7 +214,11 @@ export function updateBossRaid(dt, updateCamera) {
           h.respawnTimer = 0;
           if (h.lives > 1) {
             h.lives -= 1;
-            h.respawn(180 + Math.random() * 240);
+            const arenaH = getArenaHeight(arena);
+            h.respawn(
+              180 + Math.random() * 260,
+              TOP_WALL_H + 100 + Math.random() * (arenaH - TOP_WALL_H - 200)
+            );
             vfx.spawnRing(h.x, h.y - 40, "#38bdf8", 85, 0.3);
           } else {
             h.lives = 0;

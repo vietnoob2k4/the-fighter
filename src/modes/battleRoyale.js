@@ -1,4 +1,4 @@
-import { ARENAS, FLOOR_Y, getArenaWidth } from "../arenas.js";
+import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "../arenas.js";
 import { audio } from "../audio.js";
 import { checkHit, separateFighters, updateProjectiles } from "../combat.js";
 import { Fighter } from "../fighter.js";
@@ -34,9 +34,17 @@ export function startBattleRoyale() {
   }
 
   const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
+  const arenaH = getArenaHeight(ARENAS[state.arenaIdx]);
+  const cx = arenaW * 0.5;
+  const cy = (TOP_WALL_H + arenaH) * 0.5;
+  const rx = arenaW * 0.36;
+  const ry = (arenaH - TOP_WALL_H) * 0.34;
+
   for (let i = 0; i < total; i++) {
-    const x = 140 + ((arenaW - 280) * i) / Math.max(1, total - 1);
-    const facing = x < arenaW / 2 ? 1 : -1;
+    const ang = (i / Math.max(1, total)) * Math.PI * 2;
+    const x = Math.round(cx + Math.cos(ang) * rx);
+    const y = Math.round(cy + Math.sin(ang) * ry);
+    const facing = x <= cx ? 1 : -1;
     let idx;
     let isAI = true;
     let label = `BOT ${i + 1}`;
@@ -72,6 +80,7 @@ export function startBattleRoyale() {
       meta,
       image: state.images.get(meta.id),
       x,
+      y,
       facing,
       isAI,
       aiDiff: state.aiDiff,
@@ -90,7 +99,7 @@ export function startBattleRoyale() {
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
   state.camX = arenaW / 2;
-  state.camY = FLOOR_Y - 140;
+  state.camY = arenaH / 2;
   state.camZoom = arenaW > 1800 ? 0.58 : 0.78;
 
   $("#battle-modal").classList.add("hidden");
@@ -206,7 +215,11 @@ export function updateBattleRoyale(dt, updateCamera) {
           }
         } else if (f.respawnTimer >= 1.6) {
           f.respawnTimer = 0;
-          f.respawn(140 + Math.random() * (getArenaWidth(arena) - 280));
+          const arenaH = getArenaHeight(arena);
+          f.respawn(
+            140 + Math.random() * (getArenaWidth(arena) - 280),
+            TOP_WALL_H + 80 + Math.random() * (arenaH - TOP_WALL_H - 160)
+          );
           vfx.spawnRing(f.x, f.y - 40, f.meta.accent, 85, 0.3);
         }
         continue;
@@ -235,7 +248,7 @@ export function updateBattleRoyale(dt, updateCamera) {
         if (i === j) continue;
         const b = fighters[j];
         if (b.eliminated || b.state === "ko") continue;
-        if (i < j) separateFighters(a, b, 48, 85);
+        if (i < j) separateFighters(a, b, 48);
         checkHit(a, b, dt);
       }
     }

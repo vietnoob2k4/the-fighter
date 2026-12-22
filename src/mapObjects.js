@@ -1,4 +1,4 @@
-import { FLOOR_Y, getArenaWidth } from "./arenas.js";
+import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
 import { audio } from "./audio.js";
 import { state, vfx } from "./state.js";
 
@@ -18,29 +18,31 @@ export function resetMapObjects() {
 export function updateMapObjects(dt, arena, fighters) {
   if (!state.powerups) state.powerups = [];
   const arenaW = getArenaWidth(arena);
+  const arenaH = getArenaHeight(arena);
 
-  // 1. Spawn random falling power-ups (disabled in training so combo tests stay pure)
+  // 1. Spawn random falling power-ups across the 2D arena
   if (state.mode !== "training") {
     state.powerupTimer -= dt;
-    const maxItems = state.mode === "br" || arenaW > 1600 ? 3 : 2;
+    const maxItems = state.mode === "br" || arenaW > 1600 ? 4 : 2;
     if (state.powerupTimer <= 0) {
-      state.powerupTimer = state.mode === "br" ? 6.5 : 10.5;
+      state.powerupTimer = state.mode === "br" ? 6.0 : 10.0;
       if (state.powerups.length < maxItems) {
         const cfg = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
         state.powerups.push({
           ...cfg,
           x: 130 + Math.random() * (arenaW - 260),
-          y: 120,
-          vy: 0,
+          y: TOP_WALL_H + 80 + Math.random() * (arenaH - TOP_WALL_H - 160),
+          z: 240,
+          vz: 0,
           grounded: false,
-          life: 14,
+          life: 15,
           bob: Math.random() * Math.PI * 2,
         });
       }
     }
   }
 
-  // 2. Update falling power-ups & pickup collisions
+  // 2. Update falling power-ups & 2D pickup collisions
   for (let i = state.powerups.length - 1; i >= 0; i--) {
     const p = state.powerups[i];
     p.life -= dt;
@@ -51,20 +53,11 @@ export function updateMapObjects(dt, arena, fighters) {
     }
 
     if (!p.grounded) {
-      const prevY = p.y;
-      p.vy += 900 * dt;
-      p.y += p.vy * dt;
-      for (const plat of arena.platforms || []) {
-        if (p.x >= plat.x && p.x <= plat.x + plat.w && prevY <= plat.y && p.y >= plat.y) {
-          p.y = plat.y;
-          p.vy = 0;
-          p.grounded = true;
-          break;
-        }
-      }
-      if (!p.grounded && p.y >= FLOOR_Y) {
-        p.y = FLOOR_Y;
-        p.vy = 0;
+      p.vz -= 900 * dt;
+      p.z += p.vz * dt;
+      if (p.z <= 0) {
+        p.z = 0;
+        p.vz = 0;
         p.grounded = true;
       }
     }
@@ -72,7 +65,7 @@ export function updateMapObjects(dt, arena, fighters) {
     let picked = false;
     for (const f of fighters) {
       if (!f || f.eliminated || f.state === "ko") continue;
-      if (Math.abs(f.x - p.x) < 44 && Math.abs(f.y - p.y) < 76) {
+      if (Math.hypot(f.x - p.x, f.y - p.y) < 46 && Math.abs((f.z || 0) - (p.z || 0)) < 65) {
         applyPowerup(f, p);
         picked = true;
         break;
@@ -81,7 +74,7 @@ export function updateMapObjects(dt, arena, fighters) {
     if (picked) state.powerups.splice(i, 1);
   }
 
-  // 3. Process map hazards & buff zones
+  // 3. Process 2D map hazards & buff zones
   state.zoneTickTimer = (state.zoneTickTimer || 0) + dt;
   const doZoneTick = state.zoneTickTimer >= 0.45;
   if (doZoneTick) state.zoneTickTimer = 0;
@@ -89,23 +82,18 @@ export function updateMapObjects(dt, arena, fighters) {
   for (const f of fighters) {
     if (!f || f.eliminated || f.state === "ko") continue;
 
-    // Hazards
-    if (arena.hazards && f.hazardCooldown <= 0 && f.invulnTimer <= 0) {
+    // Hazards (can jump over them if f.z >= 55!)
+    if (arena.hazards && f.hazardCooldown <= 0 && f.invulnTimer <= 0 && (f.z || 0) < 55) {
       for (const hz of arena.hazards) {
-        if (
-          f.x + 22 > hz.x &&
-          f.x - 22 < hz.x + hz.w &&
-          f.y > hz.y &&
-          f.y - 60 < hz.y + hz.h
-        ) {
+        if (f.x + 20 > hz.x && f.x - 20 < hz.x + hz.w && f.y + 16 > hz.y && f.y - 16 < hz.y + hz.h) {
           f.hazardCooldown = 1.15;
           f.hp = Math.max(1, f.hp - hz.dmg);
-          f.vy = hz.knockY || -340;
-          f.vx = (f.x < hz.x + hz.w * 0.5 ? -1 : 1) * 240;
+          f.vz = Math.abs(hz.knockY || 340);
+          f.vx = (f.x < hz.x + hz.w * 0.5 ? -1 : 1) * 220;
           f.grounded = false;
           f.hitFlash = 0.16;
           audio.trap();
-          vfx.spawnHitSparks(f.x, f.y - 30, "#f97316", 14, 340);
+          vfx.spawnHitSparks(f.x, f.y - 25, "#f97316", 14, 340);
           vfx.spawnDamageText(f.x, f.y - 105, `${hz.label} -${hz.dmg}`, "#fb923c", false);
           state.shake = Math.max(state.shake, 7);
           break;
@@ -114,9 +102,9 @@ export function updateMapObjects(dt, arena, fighters) {
     }
 
     // Buff zones
-    if (doZoneTick && arena.zones) {
+    if (doZoneTick && arena.zones && (f.z || 0) < 60) {
       for (const z of arena.zones) {
-        if (Math.abs(f.x - z.x) <= z.radius && Math.abs(f.y - z.y) <= 45) {
+        if (Math.hypot(f.x - z.x, f.y - z.y) <= z.radius) {
           if (z.kind === "heal" && f.hp < f.maxHp) {
             const gain = Math.round(f.maxHp * 0.015);
             f.hp = Math.min(f.maxHp, f.hp + gain);
@@ -135,9 +123,9 @@ export function updateMapObjects(dt, arena, fighters) {
 
 function applyPowerup(f, p) {
   audio.powerup();
-  vfx.spawnRing(p.x, p.y - 24, p.color, 95, 0.3);
-  vfx.spawnHitSparks(p.x, p.y - 24, p.color, 16, 300);
-  vfx.spawnDamageText(f.x, f.y - 125, p.label, p.color, true);
+  vfx.spawnRing(p.x, p.y - 20, p.color, 95, 0.3);
+  vfx.spawnHitSparks(p.x, p.y - 20, p.color, 16, 300);
+  vfx.spawnDamageText(f.x, f.y - (f.z || 0) - 125, p.label, p.color, true);
 
   if (p.kind === "hp") {
     f.hp = Math.min(f.maxHp, f.hp + 220);
@@ -151,7 +139,6 @@ function applyPowerup(f, p) {
 }
 
 export function drawMapObjects(ctx, arena, time) {
-  // Draw Buff Zones on ground
   if (arena.zones) {
     for (const z of arena.zones) {
       const color =
@@ -162,19 +149,18 @@ export function drawMapObjects(ctx, arena, time) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.ellipse(z.x, z.y + 2, z.radius, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(z.x, z.y, z.radius, z.radius * 0.55, 0, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.globalAlpha = 0.9;
       ctx.font = "800 10px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = color;
-      ctx.fillText(z.label, z.x, z.y + 20);
+      ctx.fillText(z.label, z.x, z.y + z.radius * 0.55 + 14);
       ctx.restore();
     }
   }
 
-  // Draw Hazard warning markers
   if (arena.hazards) {
     for (const hz of arena.hazards) {
       ctx.save();
@@ -186,10 +172,15 @@ export function drawMapObjects(ctx, arena, time) {
     }
   }
 
-  // Draw Power-ups
   for (const p of state.powerups || []) {
-    const py = p.y - 22 + Math.sin(p.bob) * 5;
+    const pz = (p.z || 0) + Math.sin(p.bob) * 5;
+    const py = p.y - 22 - pz;
     ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.shadowColor = p.color;
     ctx.shadowBlur = 16;
     ctx.fillStyle = "rgba(9, 13, 28, 0.9)";
@@ -211,12 +202,13 @@ export function drawMapObjects(ctx, arena, time) {
 
 export function drawBattleRadar(ctx, cvWidth, cvHeight, arena, fighters) {
   const arenaW = getArenaWidth(arena);
-  if (arenaW <= 1400 && state.mode !== "br") return;
+  const arenaH = getArenaHeight(arena);
+  if (arenaW <= 1600 && state.mode !== "br") return;
 
-  const rw = Math.min(280, cvWidth * 0.34);
-  const rh = 34;
+  const rw = Math.min(200, cvWidth * 0.25);
+  const rh = Math.round(rw * (arenaH / arenaW));
   const rx = (cvWidth - rw) * 0.5;
-  const ry = cvHeight - 66;
+  const ry = cvHeight - rh - 42;
 
   ctx.save();
   ctx.fillStyle = "rgba(7, 10, 22, 0.78)";
@@ -227,34 +219,19 @@ export function drawBattleRadar(ctx, cvWidth, cvHeight, arena, fighters) {
   ctx.fill();
   ctx.stroke();
 
-  // Floor & platforms
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-  ctx.beginPath();
-  ctx.moveTo(rx + 6, ry + rh - 6);
-  ctx.lineTo(rx + rw - 6, ry + rh - 6);
-  ctx.stroke();
-
-  for (const plat of arena.platforms || []) {
-    const px = rx + 6 + (plat.x / arenaW) * (rw - 12);
-    const pw = (plat.w / arenaW) * (rw - 12);
-    const py = ry + 6 + (plat.y / FLOOR_Y) * (rh - 14);
-    ctx.fillStyle = "rgba(148, 163, 184, 0.5)";
-    ctx.fillRect(px, py, Math.max(4, pw), 2);
-  }
-
-  // Powerups on radar
+  // Powerups on 2D radar
   for (const p of state.powerups || []) {
     const px = rx + 6 + (p.x / arenaW) * (rw - 12);
-    const py = ry + 6 + Math.min(1, p.y / FLOOR_Y) * (rh - 13);
+    const py = ry + 6 + (p.y / arenaH) * (rh - 12);
     ctx.fillStyle = p.color;
     ctx.fillRect(px - 2, py - 2, 4, 4);
   }
 
-  // Fighters
+  // Fighters on 2D radar
   for (const f of fighters) {
     if (!f || f.eliminated) continue;
     const fx = rx + 6 + (f.x / arenaW) * (rw - 12);
-    const fy = ry + 6 + Math.min(1, f.y / FLOOR_Y) * (rh - 13);
+    const fy = ry + 6 + (f.y / arenaH) * (rh - 12);
     ctx.fillStyle = f.isBoss
       ? "#ef4444"
       : !f.isAI && f.slot === 1

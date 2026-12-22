@@ -1,4 +1,4 @@
-import { ARENAS, FLOOR_Y, getArenaWidth } from "./arenas.js";
+import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
 import { audio } from "./audio.js";
 import { checkHit, separateFighters, updateProjectiles } from "./combat.js";
 import { Fighter } from "./fighter.js";
@@ -297,13 +297,17 @@ function startMatch() {
   const f1 = state.roster[state.p1Idx];
   const f2 = state.roster[state.p2Idx];
   const regenRate = state.hpRegen ? 25 : 0;
-  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
+  const arena = ARENAS[state.arenaIdx];
+  const arenaW = getArenaWidth(arena);
+  const arenaH = getArenaHeight(arena);
+  const midY = (TOP_WALL_H + arenaH) * 0.5;
 
   state.p1 = new Fighter({
     slot: 1,
     meta: f1,
     image: state.images.get(f1.id),
-    x: arenaW * 0.5 - 300,
+    x: arenaW * 0.5 - 280,
+    y: midY,
     facing: 1,
     isAI: false,
     hpScale: state.hpScale,
@@ -314,7 +318,8 @@ function startMatch() {
     slot: 2,
     meta: f2,
     image: state.images.get(f2.id),
-    x: arenaW * 0.5 + 300,
+    x: arenaW * 0.5 + 280,
+    y: midY,
     facing: -1,
     isAI: state.mode === "ai",
     aiDiff: state.aiDiff,
@@ -337,7 +342,7 @@ function startMatch() {
       ? "Chế độ 1P VS AI — Bấm ESC để tạm dừng"
       : isNetMode()
       ? `Chế độ ${state.mode.toUpperCase()} — Bạn có thể dùng WASD+FGHJ hoặc Mũi tên+KLUI`
-      : "P2: Mũi tên + K(Đánh) L(Chiêu) U(Xoáy 35⚡) I(Địa chấn 65⚡) ↓(Đỡ) /(Lướt)";
+      : "P2: ↑←↓→(Đi) + K(Đánh) L(Chiêu) U(Xoáy 35⚡) I(Địa chấn 65⚡) /(Đỡ) R.Shift(Lướt)";
 
   showScreen("battle");
   startRound();
@@ -345,9 +350,12 @@ function startMatch() {
 }
 
 function startRound() {
-  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
-  state.p1.resetForRound(arenaW * 0.5 - 300, 1);
-  state.p2.resetForRound(arenaW * 0.5 + 300, -1);
+  const arena = ARENAS[state.arenaIdx];
+  const arenaW = getArenaWidth(arena);
+  const arenaH = getArenaHeight(arena);
+  const midY = (TOP_WALL_H + arenaH) * 0.5;
+  state.p1.resetForRound(arenaW * 0.5 - 280, 1, midY);
+  state.p2.resetForRound(arenaW * 0.5 + 280, -1, midY);
   state.p2.trainingBehavior = state.trainingBotMode;
   state.projectiles = [];
   resetMapObjects();
@@ -356,7 +364,7 @@ function startRound() {
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
   state.camX = arenaW / 2;
-  state.camY = FLOOR_Y - 120;
+  state.camY = midY;
   state.camZoom = 1;
 
   $("#hud-round").textContent = state.mode === "training" ? "LUYỆN TẬP" : `ROUND ${state.round}`;
@@ -536,9 +544,7 @@ function predictNetFighter(f, dt) {
   f.animTime += dt;
   f.stateTime += dt;
   f.x += f.vx * dt;
-  if (!f.grounded || f.vy !== 0) {
-    f.y = Math.min(FLOOR_Y, f.y + f.vy * dt);
-  }
+  f.y += f.vy * dt;
 }
 
 function updateBattle(dt) {
@@ -596,7 +602,7 @@ function updateBattle(dt) {
     p1.update(dt, in1, p2, arena, vfx, state.projectiles, state.mode === "training");
     p2.update(dt, in2, p1, arena, vfx, state.projectiles, state.mode === "training");
 
-    separateFighters(p1, p2, 52, 90);
+    separateFighters(p1, p2, 52);
     checkHit(p1, p2, dt);
     checkHit(p2, p1, dt);
     updateProjectiles(dt, arena, (proj) => [proj.owner === p1 ? p2 : p1]);
@@ -673,18 +679,19 @@ function updateCamera(dt) {
   }
   if (list.length === 0) return;
 
-  let minX = Infinity, maxX = -Infinity, sumY = 0;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const f of list) {
     if (f.x < minX) minX = f.x;
     if (f.x > maxX) maxX = f.x;
-    sumY += f.y;
+    if (f.y < minY) minY = f.y;
+    if (f.y > maxY) maxY = f.y;
   }
   const midX = (minX + maxX) * 0.5;
-  const midY = Math.min(FLOOR_Y - 125, sumY / list.length - 85);
-  const span = maxX - minX;
+  const midY = (minY + maxY) * 0.5 - 30;
+  const span = Math.max(maxX - minX + 340, (maxY - minY + 260) * 1.55);
   const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
-  const minZoom = arenaW > 1800 ? 0.50 : state.mode === "br" ? 0.68 : 0.82;
-  const targetZoom = Math.max(minZoom, Math.min(1.22, 940 / Math.max(460, span + 300)));
+  const minZoom = arenaW > 1800 ? 0.48 : state.mode === "br" ? 0.64 : 0.78;
+  const targetZoom = Math.max(minZoom, Math.min(1.18, 980 / Math.max(520, span)));
 
   state.camX += (midX - state.camX) * Math.min(1, dt * 7);
   state.camY += (midY - state.camY) * Math.min(1, dt * 7);
@@ -722,10 +729,34 @@ function renderBattle() {
       ? [...state.bossHeroes, state.bossEntity]
       : [state.p1, state.p2];
 
+  // Y-sort props and fighters for true 2.5D top-down depth
+  const renderList = [];
+  for (const p of arena.props || []) {
+    renderList.push({ sortY: p.y + p.h, type: "prop", prop: p });
+  }
   for (const f of activeFighters) {
-    f.draw(ctx);
-    if (state.mode === "training" && state.showHitboxes) {
-      f.drawDebugBoxes(ctx);
+    if (f && !f.eliminated) {
+      renderList.push({ sortY: f.y, type: "fighter", fighter: f });
+    }
+  }
+  renderList.sort((a, b) => a.sortY - b.sortY);
+
+  for (const item of renderList) {
+    if (item.type === "prop") {
+      const p = item.prop;
+      const pImg = arenaRenderer.getTile(p.tile);
+      if (pImg) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pImg, p.x, p.y, p.w, p.h);
+        ctx.restore();
+      }
+    } else {
+      const f = item.fighter;
+      f.draw(ctx);
+      if (state.mode === "training" && state.showHitboxes) {
+        f.drawDebugBoxes(ctx);
+      }
     }
   }
 
