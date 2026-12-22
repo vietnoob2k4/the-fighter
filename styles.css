@@ -623,7 +623,10 @@ kbd {
   gap: 8px;
   width: 100%;
   flex: 1;
-  align-content: center;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+  align-content: start;
 }
 
 .roster-card {
