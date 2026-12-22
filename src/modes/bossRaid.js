@@ -184,7 +184,7 @@ export function updateBossRaid(dt, updateCamera) {
       state.roundPhase = "fight";
       hideAnnouncer();
     }
-    for (const f of all) f.update(dt, {}, all, arena, vfx, state.projectiles, false);
+    for (const f of all) f.update(dt, {}, all, arena, vfx, state.projectiles, false, false);
   } else if (state.roundPhase === "fight") {
     state.bossElapsed += dt;
     if (state.maxTime > 0) state.timer = Math.max(0, state.timer - dt);

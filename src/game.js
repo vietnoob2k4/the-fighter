@@ -601,8 +601,8 @@ function updateBattle(dt) {
       state.roundPhase = "fight";
       hideAnnouncer();
     }
-    p1.update(dt, {}, p2, arena, vfx, state.projectiles, state.mode === "training");
-    p2.update(dt, {}, p1, arena, vfx, state.projectiles, state.mode === "training");
+    p1.update(dt, {}, p2, arena, vfx, state.projectiles, state.mode === "training", false);
+    p2.update(dt, {}, p1, arena, vfx, state.projectiles, state.mode === "training", false);
   } else if (state.roundPhase === "fight") {
     const in1 = readPlayerInput(1);
     let in2 = {};
@@ -633,8 +633,8 @@ function updateBattle(dt) {
       }
     }
   } else if (state.roundPhase === "ko") {
-    p1.update(dt, {}, p2, arena, vfx, state.projectiles, false);
-    p2.update(dt, {}, p1, arena, vfx, state.projectiles, false);
+    p1.update(dt, {}, p2, arena, vfx, state.projectiles, false, false);
+    p2.update(dt, {}, p1, arena, vfx, state.projectiles, false, false);
     state.phaseTimer -= dt;
     if (state.phaseTimer <= 0) {
       hideAnnouncer();

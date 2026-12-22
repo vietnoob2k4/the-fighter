@@ -414,7 +414,7 @@ export class Fighter {
     this.hazardCooldown = 0;
   }
 
-  update(dt, input, opponentOrList, arena, vfx, projectiles, trainingMode = false) {
+  update(dt, input, opponentOrList, arena, vfx, projectiles, trainingMode = false, allowAct = true) {
     if (this.eliminated) return;
     const opponent = this.pickNearestTarget(opponentOrList);
     this.stateTime += dt;
@@ -452,12 +452,14 @@ export class Fighter {
       if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
     }
 
-    // AI decision making or Training Dummy behavior
-    let ctrl = input;
-    if (this.isAI) {
-      ctrl = this.computeAI(dt, opponent);
-    } else if (trainingMode && this.slot === 2) {
-      ctrl = this.computeTrainingBehavior(dt, opponent);
+    // AI decision making or Training Dummy behavior (disabled during intro/ko)
+    let ctrl = allowAct ? input : {};
+    if (allowAct) {
+      if (this.isAI) {
+        ctrl = this.computeAI(dt, opponent);
+      } else if (trainingMode && this.slot === 2) {
+        ctrl = this.computeTrainingBehavior(dt, opponent);
+      }
     }
 
     // State machine

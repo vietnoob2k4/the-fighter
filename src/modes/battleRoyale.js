@@ -194,7 +194,7 @@ export function updateBattleRoyale(dt, updateCamera) {
       state.roundPhase = "fight";
       hideAnnouncer();
     }
-    for (const f of fighters) f.update(dt, {}, fighters, arena, vfx, state.projectiles, false);
+    for (const f of fighters) f.update(dt, {}, fighters, arena, vfx, state.projectiles, false, false);
   } else if (state.roundPhase === "fight") {
     state.brElapsed += dt;
     const hasTimer = state.maxTime > 0 || state.brSubMode === "infinite";
