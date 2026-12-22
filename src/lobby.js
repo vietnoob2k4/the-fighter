@@ -12,6 +12,7 @@ import { $, $$, hideAnnouncer, isNetMode, net, showAnnouncer, showScreen, state,
 
 let lanRefreshTimer = null;
 let pingTimer = null;
+let lanRoomMode = "1v1"; // "1v1" | "br"
 let netHooks = {
   onStartMatch: () => {},
   onTriggerStartMatch: () => {},
@@ -26,15 +27,28 @@ export function setLobbyStatus(text, ok = false) {
   el.classList.toggle("ok", ok);
 }
 
+export function syncLanModeTabs(mode) {
+  lanRoomMode = mode === "br" ? "br" : "1v1";
+  $$("#lan-mode-tabs .online-tab").forEach((b) =>
+    b.classList.toggle("active", b.dataset.lanmode === lanRoomMode)
+  );
+  if (lanRoomMode === "br") {
+    $("#lobby-title").textContent = "PHÒNG LAN — BATTLE ROYALE (1 VS NHIỀU)";
+    $("#btn-lan-create").textContent = "+ Tạo Phòng Battle Royale (2–8 Người)";
+  } else {
+    $("#lobby-title").textContent = "PHÒNG LAN — 1v1 ĐỐI KHÁNG";
+    $("#btn-lan-create").textContent = "+ Tạo Phòng LAN (1v1)";
+  }
+}
+
 export async function openLobby(kind) {
   showScreen("lobby");
   const isBr = kind === "br";
   const useRoomsPanel = kind === "lan" || isBr;
-  $("#lobby-title").textContent = isBr
-    ? "PHÒNG BATTLE ROYALE (2–8 NGƯỜI)"
-    : kind === "lan"
-    ? "ĐẤU QUA MẠNG LAN"
-    : "ĐẤU ONLINE";
+  syncLanModeTabs(isBr ? "br" : "1v1");
+  if (!useRoomsPanel) {
+    $("#lobby-title").textContent = "ĐẤU ONLINE";
+  }
   $("#lobby-lan-panel").classList.toggle("hidden", !useRoomsPanel);
   $("#lobby-online-panel").classList.toggle("hidden", useRoomsPanel);
   $("#lan-host-wait").classList.add("hidden");
@@ -61,11 +75,11 @@ export async function openLobby(kind) {
     try {
       await net.connectWs();
       setLobbyStatus("Đã kết nối Server", true);
-      net.listRooms(isBr ? "br" : "1v1");
+      net.listRooms(lanRoomMode);
       clearInterval(lanRefreshTimer);
       lanRefreshTimer = setInterval(() => {
-        if (state.screen === "lobby" && (state.mode === "lan" || (state.mode === "br" && state.brOnline))) {
-          net.listRooms(state.mode === "br" ? "br" : "1v1");
+        if (state.screen === "lobby" && useRoomsPanel) {
+          net.listRooms(lanRoomMode);
         }
       }, 2500);
     } catch {
@@ -85,14 +99,14 @@ function bindNetCallbacks() {
     rooms.forEach((r) => {
       const item = document.createElement("div");
       item.className = "room-item";
-      const countText = r.maxPlayers > 2 ? ` • ${r.players}/${r.maxPlayers} người` : "";
-      item.innerHTML = `<span><b>${r.name}</b> <small>(Mã: ${r.code}${countText})</small></span>`;
+      const badge = r.mode === "br" ? `👑 BR • ${r.players}/${r.maxPlayers}` : "⚔️ 1v1";
+      item.innerHTML = `<span><b>${r.name}</b> <small>(Mã: ${r.code} • ${badge})</small></span>`;
       const btn = document.createElement("button");
       btn.className = "btn-small";
       btn.textContent = "Vào";
       btn.addEventListener("click", () => {
         audio.click();
-        net.joinRoom(r.code, state.mode === "br" ? "br" : "1v1");
+        net.joinRoom(r.code);
       });
       item.appendChild(btn);
       list.appendChild(item);
@@ -102,12 +116,19 @@ function bindNetCallbacks() {
   net.onRoomCreated = (code, _name, msg) => {
     if (msg && msg.mode === "br") {
       clearInterval(lanRefreshTimer);
+      state.mode = "br";
       state.brOnline = true;
+      $("#select-mode-title").textContent = "CHỌN CHIẾN BINH — BATTLE ROYALE (LAN/ONLINE)";
+      $("#ai-diff-wrap").classList.remove("hidden");
+      $("#br-options-wrap").classList.remove("hidden");
+      $("#boss-options-wrap").classList.add("hidden");
       state.brMembers = { 1: { peerId: 1, fighterIdx: state.p1Idx, ready: true } };
       state.brRemoteInputs = {};
       enterSelectScreen();
       return;
     }
+    state.mode = "lan";
+    state.brOnline = false;
     setLobbyStatus(`Phòng ${code} — Đang chờ P2`, true);
     $("#lan-host-code").textContent = code;
     $("#lan-host-wait").classList.remove("hidden");
@@ -117,6 +138,12 @@ function bindNetCallbacks() {
 
   net.onPeerConnected = (msg) => {
     if (net.roomMode === "br") {
+      state.mode = "br";
+      state.brOnline = true;
+      $("#select-mode-title").textContent = "CHỌN CHIẾN BINH — BATTLE ROYALE (LAN/ONLINE)";
+      $("#ai-diff-wrap").classList.remove("hidden");
+      $("#br-options-wrap").classList.remove("hidden");
+      $("#boss-options-wrap").classList.add("hidden");
       if (net.role === "host") {
         const pid = msg?.peerId;
         if (pid && !state.brMembers[pid]) {
@@ -127,7 +154,6 @@ function bindNetCallbacks() {
         appendNetChat("Hệ thống", `Player ${pid} đã vào phòng!`);
       } else {
         clearInterval(lanRefreshTimer);
-        state.brOnline = true;
         state.brMembers = {};
         for (const id of msg?.peers || [1, net.peerId]) {
           state.brMembers[id] = { peerId: id, fighterIdx: id === 1 ? state.p1Idx : state.p2Idx, ready: false };
@@ -197,9 +223,17 @@ export function setupLobbyUI(hooks) {
     showScreen("menu");
   });
 
+  $$("#lan-mode-tabs .online-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      audio.click();
+      syncLanModeTabs(tab.dataset.lanmode);
+      net.listRooms(lanRoomMode);
+    });
+  });
+
   $("#btn-lan-create").addEventListener("click", () => {
     audio.click();
-    const isBr = state.mode === "br";
+    const isBr = lanRoomMode === "br";
     net.createRoom(
       $("#lan-room-name").value.trim() || (isBr ? "Phòng Battle Royale" : "Phòng Đấu LAN"),
       isBr ? { mode: "br", maxPlayers: 8 } : { mode: "1v1", maxPlayers: 2 }
@@ -208,13 +242,13 @@ export function setupLobbyUI(hooks) {
 
   $("#btn-lan-refresh").addEventListener("click", () => {
     audio.click();
-    net.listRooms(state.mode === "br" ? "br" : "1v1");
+    net.listRooms(lanRoomMode);
   });
 
   $("#btn-lan-join").addEventListener("click", () => {
     audio.click();
     const code = $("#lan-join-code").value.trim();
-    if (code) net.joinRoom(code, state.mode === "br" ? "br" : "1v1");
+    if (code) net.joinRoom(code);
   });
 
   $$(".online-tab").forEach((tab) => {

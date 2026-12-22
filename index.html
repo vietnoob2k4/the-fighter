@@ -131,8 +131,13 @@
         </header>
 
         <!-- LAN PANEL -->
-        <div id="lobby-lan-panel" class="lobby-grid">
-          <div class="lobby-card host-card">
+        <div id="lobby-lan-panel" class="hidden">
+          <div id="lan-mode-tabs" class="online-tabs">
+            <button class="online-tab active" data-lanmode="1v1">⚔️ 1v1 Đối Kháng (2 Người)</button>
+            <button class="online-tab" data-lanmode="br">👑 Battle Royale — 1 vs Nhiều (2–8 Người)</button>
+          </div>
+          <div class="lobby-grid">
+            <div class="lobby-card host-card">
             <div class="lobby-card-head">
               <h3>🏠 TẠO PHÒNG LAN (HOST — P1)</h3>
               <span class="net-badge">Wi-Fi / LAN</span>
@@ -163,6 +168,7 @@
             <div id="lan-rooms-list" class="rooms-list">
               <div class="empty-rooms">Chưa có phòng LAN nào đang mở.</div>
             </div>
+          </div>
           </div>
         </div>
 
