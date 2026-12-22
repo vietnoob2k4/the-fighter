@@ -74,17 +74,48 @@ const MOVE_CONFIG = {
 };
 
 export class Fighter {
-  constructor({ slot, meta, image, x, facing, isAI = false, aiDiff = "normal" }) {
-    this.slot = slot; // 1 or 2
+  constructor({
+    slot,
+    meta,
+    image,
+    x,
+    facing,
+    isAI = false,
+    aiDiff = "normal",
+    label = null,
+    hpScale = 1,
+    regenRate = 0,
+    isBoss = false,
+    team = null,
+    lives = 1,
+  }) {
+    this.slot = slot; // 1..N
     this.meta = meta;
     this.image = image;
     this.isAI = isAI;
     this.aiDiff = aiDiff;
+    this.label = label;
+    this.regenRate = regenRate;
+    this.isBoss = isBoss;
+    this.team = team; // null = FFA, number = team ID
+    this.lives = lives;
+    this.maxLives = lives;
+    this.enraged = false;
+    this.scale = meta.scale || 1;
 
-    this.maxHp = meta.hp;
-    this.hp = meta.hp;
-    this.energy = 50;
+    this.maxHp = Math.round(meta.hp * hpScale);
+    this.hp = this.maxHp;
+    this.energy = isBoss ? 65 : 50;
     this.maxEnergy = 100;
+
+    // Battle Royale stats
+    this.kills = 0;
+    this.deaths = 0;
+    this.damageDealt = 0;
+    this.survivalTime = 0;
+    this.eliminated = false;
+    this.respawnTimer = 0;
+    this.lastAttacker = null;
 
     this.x = x;
     this.y = FLOOR_Y;
@@ -219,6 +250,8 @@ export class Fighter {
     this.hp = Math.max(0, this.hp - dmg);
     this.hitFlash = 0.14;
     this.energy = Math.min(this.maxEnergy, this.energy + 7);
+    this.lastAttacker = attacker;
+    attacker.damageDealt += dmg;
     attacker.comboCount += 1;
     attacker.comboTimer = 1.65;
 
@@ -230,6 +263,8 @@ export class Fighter {
     if (this.hp <= 0) {
       this.state = "ko";
       this.stateTime = 0;
+      this.deaths += 1;
+      attacker.kills += 1;
       this.vy = -420;
       this.vx = pushDir * 380;
       this.grounded = false;
@@ -237,9 +272,14 @@ export class Fighter {
       vfx.spawnRing(this.x, this.y - 55, "#ef4444", 170, 0.45);
       vfx.spawnHitSparks(this.x, this.y - 55, "#fde047", 28, 520);
       vfx.spawnDamageText(this.x, this.y - 120, "K.O.!", "#facc15", true);
+    } else if (this.isBoss && (this.state === "skill1" || this.state === "skill2")) {
+      // Boss has Super Armor during heavy skills (takes damage without flinching)
+      audio.hit(isSkill || dmg >= 100);
+      vfx.spawnHitSparks(this.x, this.y - 75, attacker.meta.accent, 10, 280);
+      vfx.spawnDamageText(this.x, this.y - 140, `-${dmg}`, "#fde047", false);
     } else {
       this.state = "hitstun";
-      this.hitstunTimer = hitstun;
+      this.hitstunTimer = this.isBoss ? hitstun * 0.55 : hitstun;
       this.stateTime = 0;
       audio.hit(isSkill || dmg >= 100);
       vfx.spawnHitSparks(
@@ -267,36 +307,74 @@ export class Fighter {
     const progress = this.stateTime / cfg.duration;
     if (progress < cfg.activeStart || progress > cfg.activeEnd) return null;
 
+    const rx = cfg.rangeX * this.scale;
+    const ry = cfg.rangeY * this.scale;
+
     if (this.state === "skill1" || this.state === "skill2") {
       return {
-        x: this.x - cfg.rangeX,
-        y: this.y - cfg.rangeY - 10,
-        w: cfg.rangeX * 2,
-        h: cfg.rangeY + 20,
+        x: this.x - rx,
+        y: this.y - ry - 10,
+        w: rx * 2,
+        h: ry + 20,
         cfg,
       };
     }
 
-    const x0 = this.facing > 0 ? this.x - 10 : this.x - cfg.rangeX;
+    const x0 = this.facing > 0 ? this.x - 10 : this.x - rx;
     return {
       x: x0,
-      y: this.y - cfg.rangeY - 15,
-      w: cfg.rangeX + 10,
-      h: cfg.rangeY + 15,
+      y: this.y - ry - 15,
+      w: rx + 10,
+      h: ry + 15,
       cfg,
     };
   }
 
   getHurtbox() {
+    const hw = 28 * this.scale;
+    const hh = 112 * this.scale;
     return {
-      x: this.x - 28,
-      y: this.y - 112,
-      w: 56,
-      h: 112,
+      x: this.x - hw,
+      y: this.y - hh,
+      w: hw * 2,
+      h: hh,
     };
   }
 
-  update(dt, input, opponent, arena, vfx, projectiles, trainingMode = false) {
+  pickNearestTarget(opponentOrList) {
+    if (!Array.isArray(opponentOrList)) return opponentOrList;
+    let best = null;
+    let bestDist = Infinity;
+    for (const f of opponentOrList) {
+      if (f === this || f.eliminated || f.state === "ko") continue;
+      if (this.team !== null && f.team === this.team) continue;
+      const d = Math.hypot(f.x - this.x, f.y - this.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+
+  respawn(x) {
+    this.hp = this.maxHp;
+    this.energy = 50;
+    this.x = x;
+    this.y = 260;
+    this.vx = 0;
+    this.vy = 0;
+    this.grounded = false;
+    this.jumpsLeft = 2;
+    this.state = "jump";
+    this.stateTime = 0;
+    this.invulnTimer = 1.6;
+    this.lastAttacker = null;
+  }
+
+  update(dt, input, opponentOrList, arena, vfx, projectiles, trainingMode = false) {
+    if (this.eliminated) return;
+    const opponent = this.pickNearestTarget(opponentOrList);
     this.stateTime += dt;
     this.animTime += dt;
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
@@ -309,14 +387,18 @@ export class Fighter {
       if (this.comboTimer <= 0) this.comboCount = 0;
     }
 
-    // Passive energy regen + training mode perks
+    // Passive energy regen + optional HP regen + training mode perks
     if (trainingMode) {
       this.energy = this.maxEnergy;
       if (this.state === "idle" && this.hp < this.maxHp) {
         this.hp = Math.min(this.maxHp, this.hp + 260 * dt);
       }
     } else if (this.state !== "ko") {
-      this.energy = Math.min(this.maxEnergy, this.energy + 4.5 * dt);
+      const enRate = this.isBoss ? (this.enraged ? 18 : 11) : 4.5;
+      this.energy = Math.min(this.maxEnergy, this.energy + enRate * dt);
+      if (this.regenRate > 0 && this.state !== "hitstun" && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + this.regenRate * dt);
+      }
     }
 
     // Update dash afterimages
@@ -513,12 +595,26 @@ export class Fighter {
     const dist = Math.abs(dx);
     const dy = opponent.y - this.y;
 
-    const reaction = this.aiDiff === "hard" ? 0.08 : this.aiDiff === "normal" ? 0.16 : 0.28;
+    const reaction =
+      this.aiDiff === "insane"
+        ? 0.04
+        : this.aiDiff === "hard"
+        ? 0.08
+        : this.aiDiff === "normal"
+        ? 0.16
+        : 0.28;
     this.aiTimer -= dt;
 
     // Reactive defense
     if (opponent.isAttacking() && dist < 145) {
-      const blockChance = this.aiDiff === "hard" ? 0.65 : this.aiDiff === "normal" ? 0.35 : 0.12;
+      const blockChance =
+        this.aiDiff === "insane"
+          ? 0.82
+          : this.aiDiff === "hard"
+          ? 0.65
+          : this.aiDiff === "normal"
+          ? 0.35
+          : 0.12;
       if (Math.random() < blockChance) {
         out.block = true;
         return out;
@@ -526,25 +622,32 @@ export class Fighter {
     }
 
     if (this.aiTimer <= 0) {
-      this.aiTimer = reaction + Math.random() * 0.12;
+      this.aiTimer = reaction + Math.random() * (this.aiDiff === "insane" ? 0.05 : 0.12);
       const roll = Math.random();
 
       if (dist > 140) {
-        if (this.meta.ranged && dist < 420 && roll < 0.35) {
+        if (this.meta.ranged && dist < 420 && roll < 0.38) {
           out.attack = true;
-        } else if (dist > 260 && roll < 0.22 && this.dashCooldown <= 0) {
+        } else if (
+          dist > 240 &&
+          roll < (this.aiDiff === "insane" ? 0.45 : 0.22) &&
+          this.dashCooldown <= 0
+        ) {
           out.dash = true;
         }
         this.aiAction = dx > 0 ? "right" : "left";
       } else {
         this.aiAction = null;
-        if (this.energy >= 65 && roll < (this.aiDiff === "hard" ? 0.5 : 0.28)) {
+        if (
+          this.energy >= 65 &&
+          roll < (this.aiDiff === "insane" ? 0.65 : this.aiDiff === "hard" ? 0.5 : 0.28)
+        ) {
           out.skill2 = true;
-        } else if (this.energy >= 35 && roll < 0.48) {
+        } else if (this.energy >= 35 && roll < (this.aiDiff === "insane" ? 0.6 : 0.48)) {
           out.skill1 = true;
         } else if (roll < 0.72) {
           out.melee = true;
-        } else if (roll < 0.92) {
+        } else if (roll < 0.94) {
           out.attack = true;
         }
       }
@@ -605,6 +708,7 @@ export class Fighter {
   }
 
   draw(ctx) {
+    if (this.eliminated) return;
     // Ground shadow
     const shadowScale = Math.max(0.35, 1 - (FLOOR_Y - this.y) / 420);
     ctx.save();
@@ -620,9 +724,23 @@ export class Fighter {
       this.drawFrame(ctx, g.frame, g.x, g.y, g.facing, a, this.meta.color);
     }
 
+    // Enrage aura for Boss
+    if (this.isBoss && this.enraged && this.state !== "ko") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
+      ctx.fillStyle = "rgba(245, 158, 11, 0.12)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(this.x, this.y - 75, 58, 86, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Main sprite
     const frame = this.getCurrentFrame();
-    const alpha = this.state === "ko" ? 0.72 : 1;
+    const blink = this.invulnTimer > 0 && Math.floor(this.animTime * 16) % 2 === 0;
+    const alpha = this.state === "ko" ? 0.72 : blink ? 0.45 : 1;
     this.drawFrame(
       ctx,
       frame,
@@ -650,20 +768,22 @@ export class Fighter {
     ctx.save();
     ctx.font = "900 12px Inter, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillStyle = this.slot === 1 ? "#38bdf8" : "#fb7185";
+    ctx.fillStyle = !this.isAI && this.slot === 1 ? "#38bdf8" : !this.isAI ? "#fb7185" : this.meta.accent;
     ctx.strokeStyle = "rgba(0,0,0,0.9)";
     ctx.lineWidth = 3;
-    const tag = this.isAI ? "AI" : `P${this.slot}`;
-    ctx.strokeText(tag, this.x, this.y - 134);
-    ctx.fillText(tag, this.x, this.y - 134);
+    const tag = this.label || (this.isAI ? "AI" : `P${this.slot}`);
+    const tagY = this.y - 134 * this.scale;
+    ctx.strokeText(tag, this.x, tagY);
+    ctx.fillText(tag, this.x, tagY);
     ctx.restore();
   }
 
   drawFrame(ctx, frame, x, y, facing, alpha = 1, tint = null) {
     if (!frame || !this.image) return;
+    const s = SPRITE_SCALE * this.scale;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(facing * SPRITE_SCALE, SPRITE_SCALE);
+    ctx.scale(facing * s, s);
     ctx.globalAlpha = alpha;
     if (tint) {
       ctx.filter = "brightness(2.2)";

@@ -13,8 +13,18 @@ let lanRefreshTimer = null;
 
 const state = {
   screen: "menu", // menu | lobby | select | battle
-  mode: "pvp", // pvp | ai | lan | online | training
+  mode: "pvp", // pvp | ai | lan | online | br | training
   aiDiff: "normal",
+  hpScale: 1,
+  hpRegen: false,
+  maxTime: 90,
+  brSubMode: "one-life", // one-life | infinite
+  brCount: 6,
+  brTwoPlayers: false,
+  brElapsed: 0,
+  bossCoop: false,
+  bossAiAllies: 0,
+  bossMeta: null,
   roster: [],
   images: new Map(),
   p1Idx: 0,
@@ -44,6 +54,9 @@ const vfx = new VFXManager();
 const arenaRenderer = new ArenaRenderer();
 let p1 = null;
 let p2 = null;
+let brFighters = [];
+let bossEntity = null;
+let bossHeroes = [];
 let projectiles = [];
 
 // ==================== INPUT ====================
@@ -182,16 +195,107 @@ function setupUI() {
         state.mode = "online";
         $("#select-mode-title").textContent = "CHỌN CHIẾN BINH — VS ONLINE";
         $("#ai-diff-wrap").classList.add("hidden");
+        $("#br-options-wrap").classList.add("hidden");
         $("#p2-panel-tag").textContent = "PLAYER 2 (ONLINE)";
         openLobby("online");
+      } else if (m === "br") {
+        state.mode = "br";
+        $("#select-mode-title").textContent = "CHỌN CHIẾN BINH — BATTLE ROYALE";
+        $("#ai-diff-wrap").classList.remove("hidden");
+        $("#br-options-wrap").classList.remove("hidden");
+        $("#boss-options-wrap").classList.add("hidden");
+        $("#p2-panel-tag").textContent = state.brTwoPlayers ? "PLAYER 2" : "BOTS (AI)";
+        enterSelectScreen();
+      } else if (m === "boss") {
+        state.mode = "boss";
+        $("#select-mode-title").textContent = "CHỌN CHIẾN BINH — ĐÁNH BOSS MAHORAGA";
+        $("#ai-diff-wrap").classList.remove("hidden");
+        $("#br-options-wrap").classList.add("hidden");
+        $("#boss-options-wrap").classList.remove("hidden");
+        $("#p2-panel-tag").textContent = state.bossCoop ? "PLAYER 2 (CO-OP)" : "BOSS TỐI THƯỢNG";
+        enterSelectScreen();
       } else {
         state.mode = "training";
         $("#select-mode-title").textContent = "CHỌN CHIẾN BINH — LUYỆN TẬP";
         $("#ai-diff-wrap").classList.add("hidden");
+        $("#br-options-wrap").classList.add("hidden");
+        $("#boss-options-wrap").classList.add("hidden");
         $("#p2-panel-tag").textContent = "DUMMY";
         enterSelectScreen();
       }
     });
+  });
+
+  // Hide BR & Boss options for non-BR/Boss modes
+  $$(".btn-mode[data-mode='pvp'], .btn-mode[data-mode='ai'], .btn-mode[data-mode='lan']").forEach((b) => {
+    b.addEventListener("click", () => {
+      $("#br-options-wrap").classList.add("hidden");
+      $("#boss-options-wrap").classList.add("hidden");
+    });
+  });
+
+  $$(".boss-coop-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.click();
+      $$(".boss-coop-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.bossCoop = btn.dataset.bosscoop === "2p";
+      $("#p2-panel-tag").textContent = state.bossCoop ? "PLAYER 2 (CO-OP)" : "BOSS TỐI THƯỢNG";
+      updateRosterSelectionUI();
+    });
+  });
+
+  $$(".boss-ai-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.click();
+      $$(".boss-ai-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.bossAiAllies = Number(btn.dataset.bossai);
+    });
+  });
+
+  $("#btn-boss-mute")?.addEventListener("click", () => {
+    const muted = audio.toggleMute();
+    $("#btn-boss-mute").textContent = muted ? "🔇" : "🔊";
+    $("#btn-mute").textContent = muted ? "🔇" : "🔊";
+  });
+  $("#btn-boss-pause")?.addEventListener("click", () => {
+    if (!state.matchOver) togglePause();
+  });
+
+  $$(".br-sub-btn[data-brsub]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.click();
+      $$(".br-sub-btn[data-brsub]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.brSubMode = btn.dataset.brsub;
+    });
+  });
+
+  $$(".br-cnt-btn[data-brcnt]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.click();
+      $$(".br-cnt-btn[data-brcnt]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.brCount = Number(btn.dataset.brcnt);
+    });
+  });
+
+  $("#btn-br-2p").addEventListener("click", () => {
+    audio.click();
+    state.brTwoPlayers = !state.brTwoPlayers;
+    $("#btn-br-2p").classList.toggle("active", state.brTwoPlayers);
+    $("#btn-br-2p").textContent = `+ P2 Local: ${state.brTwoPlayers ? "Bật" : "Tắt"}`;
+    $("#p2-panel-tag").textContent = state.brTwoPlayers ? "PLAYER 2" : "BOTS (AI)";
+  });
+
+  $("#btn-br-mute")?.addEventListener("click", () => {
+    const muted = audio.toggleMute();
+    $("#btn-br-mute").textContent = muted ? "🔇" : "🔊";
+    $("#btn-mute").textContent = muted ? "🔇" : "🔊";
+  });
+  $("#btn-br-pause")?.addEventListener("click", () => {
+    if (!state.matchOver) togglePause();
   });
 
   $$(".diff-btn").forEach((btn) => {
@@ -200,6 +304,34 @@ function setupUI() {
       $$(".diff-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.aiDiff = btn.dataset.diff;
+    });
+  });
+
+  $$(".hp-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (isNetMode() && net.role === "client") return;
+      audio.click();
+      $$(".hp-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.hpScale = Number(btn.dataset.hpscale);
+    });
+  });
+
+  $("#btn-hp-regen").addEventListener("click", () => {
+    if (isNetMode() && net.role === "client") return;
+    audio.click();
+    state.hpRegen = !state.hpRegen;
+    $("#btn-hp-regen").classList.toggle("active", state.hpRegen);
+    $("#btn-hp-regen").textContent = state.hpRegen ? "Hồi máu: Bật (+25/s)" : "Hồi máu: Tắt";
+  });
+
+  $$(".time-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (isNetMode() && net.role === "client") return;
+      audio.click();
+      $$(".time-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.maxTime = Number(btn.dataset.time);
     });
   });
 
@@ -283,6 +415,9 @@ function triggerStartMatch() {
       p1Idx: state.p1Idx,
       p2Idx: state.p2Idx,
       arenaIdx: state.arenaIdx,
+      hpScale: state.hpScale,
+      hpRegen: state.hpRegen,
+      maxTime: state.maxTime,
     });
   }
   startMatch();
@@ -517,8 +652,16 @@ async function loadRoster() {
   const res = await fetch("assets/fighters/roster.json");
   state.roster = await res.json();
 
+  try {
+    const bRes = await fetch("assets/fighters/boss.json");
+    if (bRes.ok) state.bossMeta = await bRes.json();
+  } catch {}
+
+  const toLoad = [...state.roster];
+  if (state.bossMeta) toLoad.push(state.bossMeta);
+
   await Promise.all(
-    state.roster.map(
+    toLoad.map(
       (f) =>
         new Promise((resolve) => {
           const img = new Image();
@@ -637,7 +780,11 @@ function updateRosterSelectionUI() {
   });
 
   fillPreviewPanel(1, state.roster[state.p1Idx]);
-  fillPreviewPanel(2, state.roster[state.p2Idx]);
+  const p2Meta =
+    state.mode === "boss" && !state.bossCoop && state.bossMeta
+      ? state.bossMeta
+      : state.roster[state.p2Idx];
+  fillPreviewPanel(2, p2Meta);
 }
 
 function fillPreviewPanel(slot, meta) {
@@ -658,7 +805,11 @@ function fillPreviewPanel(slot, meta) {
 function renderSelectPreviews() {
   if (state.screen !== "select") return;
   drawPreviewCanvas("#preview-p1", state.roster[state.p1Idx], 1);
-  drawPreviewCanvas("#preview-p2", state.roster[state.p2Idx], -1);
+  const p2Meta =
+    state.mode === "boss" && !state.bossCoop && state.bossMeta
+      ? state.bossMeta
+      : state.roster[state.p2Idx];
+  drawPreviewCanvas("#preview-p2", p2Meta, -1);
 }
 
 function drawPreviewCanvas(sel, meta, dir) {
@@ -680,8 +831,33 @@ function drawPreviewCanvas(sel, meta, dir) {
 
 // ==================== MATCH & ROUND FLOW ====================
 function startMatch() {
+  $("#br-leaderboard").classList.add("hidden");
+  $("#modal-card").classList.remove("wide");
+
+  if (state.mode === "br") {
+    $("#hud-1v1").classList.add("hidden");
+    $("#hud-br").classList.remove("hidden");
+    $("#hud-boss").classList.add("hidden");
+    startBattleRoyale();
+    return;
+  }
+
+  if (state.mode === "boss") {
+    $("#hud-1v1").classList.add("hidden");
+    $("#hud-br").classList.add("hidden");
+    $("#hud-boss").classList.remove("hidden");
+    startBossRaid();
+    return;
+  }
+
+  $("#hud-1v1").classList.remove("hidden");
+  $("#hud-br").classList.add("hidden");
+  $("#hud-boss").classList.add("hidden");
+
   const f1 = state.roster[state.p1Idx];
   const f2 = state.roster[state.p2Idx];
+
+  const regenRate = state.hpRegen ? 25 : 0;
 
   p1 = new Fighter({
     slot: 1,
@@ -690,6 +866,8 @@ function startMatch() {
     x: 380,
     facing: 1,
     isAI: false,
+    hpScale: state.hpScale,
+    regenRate,
   });
 
   p2 = new Fighter({
@@ -700,6 +878,8 @@ function startMatch() {
     facing: -1,
     isAI: state.mode === "ai",
     aiDiff: state.aiDiff,
+    hpScale: state.hpScale,
+    regenRate,
   });
 
   state.round = 1;
@@ -728,7 +908,7 @@ function startRound() {
   p2.resetForRound(ARENA_WIDTH - 400, -1);
   projectiles = [];
   vfx.clear();
-  state.timer = 99;
+  state.timer = state.maxTime > 0 ? state.maxTime : 0;
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
   state.camX = ARENA_WIDTH / 2;
@@ -935,11 +1115,626 @@ function updateHUD() {
 
   syncPlayer(1, p1);
   syncPlayer(2, p2);
-  $("#hud-timer").textContent = state.mode === "training" ? "∞" : Math.ceil(state.timer);
+  $("#hud-timer").textContent =
+    state.mode === "training" || state.maxTime === 0 ? "∞" : Math.ceil(state.timer);
 }
 
 // ==================== MAIN LOOP ====================
 let lastTime = performance.now();
+
+function startBattleRoyale() {
+  brFighters = [];
+  projectiles = [];
+  vfx.clear();
+
+  const total = state.brCount;
+  const used = new Set([state.p1Idx]);
+  if (state.brTwoPlayers) used.add(state.p2Idx);
+
+  const pool = state.roster.map((_, i) => i).filter((i) => !used.has(i));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  for (let i = 0; i < total; i++) {
+    const x = 140 + ((ARENA_WIDTH - 280) * i) / Math.max(1, total - 1);
+    const facing = x < ARENA_WIDTH / 2 ? 1 : -1;
+    let idx;
+    let isAI = true;
+    let label = `BOT ${i + 1}`;
+    if (i === 0) {
+      idx = state.p1Idx;
+      isAI = false;
+      label = "P1";
+    } else if (i === 1 && state.brTwoPlayers) {
+      idx = state.p2Idx;
+      isAI = false;
+      label = "P2";
+    } else {
+      idx = pool.length ? pool.pop() : Math.floor(Math.random() * state.roster.length);
+      label = `AI ${state.brTwoPlayers ? i - 1 : i}`;
+    }
+
+    const meta = state.roster[idx];
+    brFighters.push(
+      new Fighter({
+        slot: i + 1,
+        meta,
+        image: state.images.get(meta.id),
+        x,
+        facing,
+        isAI,
+        aiDiff: state.aiDiff,
+        label,
+        hpScale: state.hpScale,
+        regenRate: state.hpRegen ? 25 : 0,
+      })
+    );
+  }
+
+  state.paused = false;
+  state.matchOver = false;
+  state.brElapsed = 0;
+  state.timer = state.maxTime > 0 ? state.maxTime : state.brSubMode === "infinite" ? 90 : 0;
+  state.roundPhase = "intro";
+  state.phaseTimer = 1.6;
+  state.camX = ARENA_WIDTH / 2;
+  state.camY = FLOOR_Y - 140;
+  state.camZoom = 0.78;
+
+  $("#battle-modal").classList.add("hidden");
+  $("#br-mode-badge").textContent =
+    state.brSubMode === "one-life" ? "SINH TỒN • CHẾT 1 LẦN" : "VÔ HẠN MẠNG • ĐẾN CUỐI GIỜ";
+  $("#hud-p2-hint").textContent = state.brTwoPlayers
+    ? "P1: WASD+FGHJ • P2: Mũi tên+KLUI • Chúc sống sót!"
+    : "P1: WASD + F(Đánh) G(Chiêu) H(Xoáy 35⚡) J(Địa chấn 65⚡) S(Đỡ) Shift(Lướt)";
+
+  // Build BR HUD mini-cards
+  const strip = $("#br-roster-strip");
+  strip.innerHTML = "";
+  brFighters.forEach((f, idx) => {
+    const card = document.createElement("div");
+    card.className = "br-mini-card" + (!f.isAI ? " is-human" : "");
+    card.id = `br-card-${idx}`;
+    card.innerHTML = `
+      <div class="br-mini-top">
+        <span class="br-mini-name">${f.label}: ${f.meta.name}</span>
+        <span id="br-card-status-${idx}">100%</span>
+      </div>
+      <div class="br-mini-hp-outer"><div class="br-mini-hp-fill" id="br-card-hp-${idx}" style="width:100%"></div></div>
+      <div class="br-mini-stats">
+        <span id="br-card-k-${idx}">⚔️ 0</span>
+        <span id="br-card-d-${idx}">☠️ 0</span>
+      </div>
+    `;
+    strip.appendChild(card);
+  });
+
+  showScreen("battle");
+  showAnnouncer(state.brSubMode === "one-life" ? "SINH TỒN!" : "BATTLE ROYALE!");
+  audio.roundStart();
+}
+
+function updateBattleRoyale(dt) {
+  if (state.paused) return;
+
+  arenaRenderer.update(dt);
+  vfx.update(dt);
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 38);
+  if (state.hitstop > 0) {
+    state.hitstop -= dt;
+    return;
+  }
+
+  const arena = ARENAS[state.arenaIdx];
+
+  if (state.roundPhase === "intro") {
+    state.phaseTimer -= dt;
+    if (state.phaseTimer <= 0.5 && $("#announcer").textContent !== "FIGHT!") {
+      showAnnouncer("FIGHT!");
+    }
+    if (state.phaseTimer <= 0) {
+      state.roundPhase = "fight";
+      hideAnnouncer();
+    }
+    for (const f of brFighters) f.update(dt, {}, brFighters, arena, vfx, projectiles, false);
+  } else if (state.roundPhase === "fight") {
+    state.brElapsed += dt;
+    const hasTimer = state.maxTime > 0 || state.brSubMode === "infinite";
+    if (hasTimer) state.timer = Math.max(0, state.timer - dt);
+
+    for (const f of brFighters) {
+      if (f.eliminated) continue;
+      if (f.state === "ko") {
+        f.update(dt, {}, brFighters, arena, vfx, projectiles, false);
+        f.respawnTimer += dt;
+        if (state.brSubMode === "one-life") {
+          if (f.respawnTimer >= 0.75) {
+            f.eliminated = true;
+            showAnnouncer(`${f.label} (${f.meta.name}) BỊ LOẠI!`);
+            setTimeout(() => {
+              if (state.roundPhase === "fight") hideAnnouncer();
+            }, 1100);
+          }
+        } else {
+          if (f.respawnTimer >= 1.6) {
+            f.respawnTimer = 0;
+            f.respawn(140 + Math.random() * (ARENA_WIDTH - 280));
+            vfx.spawnRing(f.x, f.y - 40, f.meta.accent, 85, 0.3);
+          }
+        }
+        continue;
+      }
+
+      f.survivalTime += dt;
+      const inp = !f.isAI ? readPlayerInput(f.slot) : {};
+      f.update(dt, inp, brFighters, arena, vfx, projectiles, false);
+    }
+
+    resolveBattleRoyaleCombat(dt);
+
+    const alive = brFighters.filter((f) => !f.eliminated && f.state !== "ko");
+    if (state.brSubMode === "one-life" && brFighters.filter((f) => !f.eliminated).length <= 1) {
+      finishBattleRoyale();
+    } else if ((state.maxTime > 0 || state.brSubMode === "infinite") && state.timer <= 0) {
+      finishBattleRoyale();
+    }
+  }
+
+  updateCamera(dt);
+  updateBattleRoyaleHUD();
+}
+
+function resolveBattleRoyaleCombat(dt) {
+  for (let i = 0; i < brFighters.length; i++) {
+    const a = brFighters[i];
+    if (a.eliminated || a.state === "ko") continue;
+    for (let j = 0; j < brFighters.length; j++) {
+      if (i === j) continue;
+      const b = brFighters[j];
+      if (b.eliminated || b.state === "ko") continue;
+
+      if (i < j) {
+        const dx = b.x - a.x;
+        const dy = Math.abs(b.y - a.y);
+        if (Math.abs(dx) < 48 && dy < 85) {
+          const push = (48 - Math.abs(dx)) * 0.5;
+          const sign = dx >= 0 ? 1 : -1;
+          a.x -= sign * push;
+          b.x += sign * push;
+        }
+      }
+      checkHit(a, b, dt);
+    }
+  }
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const proj = projectiles[i];
+    proj.life -= dt;
+    proj.x += proj.vx * dt;
+    if (proj.life <= 0 || proj.x < 0 || proj.x > ARENA_WIDTH) {
+      projectiles.splice(i, 1);
+      continue;
+    }
+    for (const target of brFighters) {
+      if (target === proj.owner || target.eliminated || target.state === "ko") continue;
+      const hurt = target.getHurtbox();
+      if (
+        proj.x + proj.radius > hurt.x &&
+        proj.x - proj.radius < hurt.x + hurt.w &&
+        proj.y + proj.radius > hurt.y &&
+        proj.y - proj.radius < hurt.y + hurt.h
+      ) {
+        const res = target.takeDamage({
+          dmg: proj.damage,
+          knockX: 240,
+          knockY: -130,
+          hitstun: 0.26,
+          attacker: proj.owner,
+          vfx,
+        });
+        if (res.hit) {
+          state.hitstop = 0.03;
+          state.shake = Math.max(state.shake, 5);
+          projectiles.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+}
+
+function updateBattleRoyaleHUD() {
+  const aliveCount = brFighters.filter((f) => !f.eliminated).length;
+  $("#br-alive-badge").textContent = `Còn sống: ${aliveCount}/${brFighters.length}`;
+  $("#br-timer").textContent =
+    state.maxTime === 0 && state.brSubMode === "one-life" ? "∞" : Math.ceil(state.timer);
+
+  brFighters.forEach((f, idx) => {
+    const card = $(`#br-card-${idx}`);
+    if (!card) return;
+    card.classList.toggle("dead", f.eliminated);
+    const pct = Math.max(0, Math.round((f.hp / f.maxHp) * 100));
+    $(`#br-card-hp-${idx}`).style.width = `${pct}%`;
+    $(`#br-card-status-${idx}`).textContent = f.eliminated ? "LOẠI" : `${pct}%`;
+    $(`#br-card-k-${idx}`).textContent = `⚔️ ${f.kills}`;
+    $(`#br-card-d-${idx}`).textContent = `☠️ ${f.deaths}`;
+  });
+}
+
+function finishBattleRoyale() {
+  state.matchOver = true;
+  state.roundPhase = "over";
+  hideAnnouncer();
+
+  const sorted = [...brFighters].sort((a, b) => {
+    if (state.brSubMode === "one-life") {
+      if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+      if (!a.eliminated && !b.eliminated && b.hp !== a.hp) return b.hp - a.hp;
+      if (Math.abs(b.survivalTime - a.survivalTime) > 0.05) return b.survivalTime - a.survivalTime;
+      if (b.kills !== a.kills) return b.kills - a.kills;
+      return b.damageDealt - a.damageDealt;
+    } else {
+      if (a.deaths !== b.deaths) return a.deaths - b.deaths; // Chết ít mạng nhất
+      if (b.kills !== a.kills) return b.kills - a.kills;
+      return b.damageDealt - a.damageDealt;
+    }
+  });
+
+  const winner = sorted[0];
+  $("#modal-card").classList.add("wide");
+  $("#modal-title").textContent = `🏆 ${winner.label} (${winner.meta.name}) HẠNG 1!`;
+  $("#modal-sub").textContent =
+    state.brSubMode === "one-life"
+      ? "Xếp hạng theo thời gian sống sót lâu nhất"
+      : "Xếp hạng theo số mạng chết ít nhất đến cuối giờ";
+
+  const lb = $("#br-leaderboard");
+  lb.classList.remove("hidden");
+  lb.innerHTML = `
+    <div class="br-lb-row head">
+      <span>Hạng</span><span>Đấu sĩ</span><span>Chết</span><span>Hạ gục</span><span>Sống sót</span><span>Sát thương</span>
+    </div>
+  `;
+
+  const medals = ["🥇", "🥈", "🥉"];
+  sorted.forEach((f, idx) => {
+    const row = document.createElement("div");
+    row.className =
+      "br-lb-row" + (idx === 0 ? " rank-1" : "") + (!f.isAI ? " is-human" : "");
+    row.innerHTML = `
+      <strong>${medals[idx] || `#${idx + 1}`}</strong>
+      <span><b>${f.label}</b> — ${f.meta.name}</span>
+      <span>☠️ ${f.deaths}</span>
+      <span>⚔️ ${f.kills}</span>
+      <span>${f.survivalTime.toFixed(1)}s</span>
+      <span>${Math.round(f.damageDealt)}</span>
+    `;
+    lb.appendChild(row);
+  });
+
+  $("#btn-resume").classList.add("hidden");
+  $("#battle-modal").classList.remove("hidden");
+}
+
+// ==================== BOSS RAID ====================
+function startBossRaid() {
+  if (!state.bossMeta) return;
+  bossHeroes = [];
+  projectiles = [];
+  vfx.clear();
+
+  const regenRate = state.hpRegen ? 25 : 0;
+  const f1 = state.roster[state.p1Idx];
+  bossHeroes.push(
+    new Fighter({
+      slot: 1,
+      meta: f1,
+      image: state.images.get(f1.id),
+      x: 240,
+      facing: 1,
+      isAI: false,
+      label: "P1",
+      team: 1,
+      lives: 3,
+      hpScale: state.hpScale,
+      regenRate,
+    })
+  );
+
+  if (state.bossCoop) {
+    const f2 = state.roster[state.p2Idx];
+    bossHeroes.push(
+      new Fighter({
+        slot: 2,
+        meta: f2,
+        image: state.images.get(f2.id),
+        x: 370,
+        facing: 1,
+        isAI: false,
+        label: "P2",
+        team: 1,
+        lives: 3,
+        hpScale: state.hpScale,
+        regenRate,
+      })
+    );
+  }
+
+  const used = new Set([state.p1Idx]);
+  if (state.bossCoop) used.add(state.p2Idx);
+  const pool = state.roster.map((_, i) => i).filter((i) => !used.has(i));
+  for (let a = 0; a < state.bossAiAllies; a++) {
+    const idx = pool.length
+      ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
+      : Math.floor(Math.random() * state.roster.length);
+    const meta = state.roster[idx];
+    bossHeroes.push(
+      new Fighter({
+        slot: bossHeroes.length + 1,
+        meta,
+        image: state.images.get(meta.id),
+        x: 160 + a * 110,
+        facing: 1,
+        isAI: true,
+        aiDiff: state.aiDiff,
+        label: `ĐỒNG ĐỘI ${a + 1}`,
+        team: 1,
+        lives: 2,
+        hpScale: state.hpScale,
+        regenRate,
+      })
+    );
+  }
+
+  // Scale boss HP slightly by team size so solo & co-op both feel balanced
+  const bossScale = state.hpScale * (1 + (bossHeroes.length - 1) * 0.45);
+  bossEntity = new Fighter({
+    slot: 99,
+    meta: state.bossMeta,
+    image: state.images.get(state.bossMeta.id),
+    x: ARENA_WIDTH - 280,
+    facing: -1,
+    isAI: true,
+    aiDiff: state.aiDiff === "easy" ? "normal" : "insane",
+    label: "BOSS",
+    team: 2,
+    lives: 1,
+    hpScale: bossScale,
+    regenRate: 0,
+    isBoss: true,
+  });
+
+  state.paused = false;
+  state.matchOver = false;
+  state.timer = state.maxTime > 0 ? state.maxTime : 150;
+  state.roundPhase = "intro";
+  state.phaseTimer = 1.6;
+  state.camX = ARENA_WIDTH / 2;
+  state.camY = FLOOR_Y - 135;
+  state.camZoom = 0.85;
+
+  $("#battle-modal").classList.add("hidden");
+  $("#boss-enrage-tag").classList.add("hidden");
+  $("#hud-p2-hint").textContent = state.bossCoop
+    ? "CO-OP: P1 (WASD+FGHJ) & P2 (Mũi tên+KLUI) cùng tiêu diệt Mahoraga!"
+    : "SOLO: WASD + F(Đánh) G(Chiêu) H(Xoáy 35⚡) J(Địa chấn 65⚡) S(Đỡ) Shift(Lướt)";
+
+  const strip = $("#boss-heroes-strip");
+  strip.innerHTML = "";
+  bossHeroes.forEach((h, idx) => {
+    const card = document.createElement("div");
+    card.className = "br-mini-card" + (!h.isAI ? " is-human" : "");
+    card.id = `boss-hero-${idx}`;
+    card.innerHTML = `
+      <div class="br-mini-top">
+        <span class="br-mini-name">${h.label}: ${h.meta.name}</span>
+        <span id="boss-hero-lives-${idx}">❤️${h.lives}</span>
+      </div>
+      <div class="br-mini-hp-outer"><div class="br-mini-hp-fill" id="boss-hero-hp-${idx}" style="width:100%"></div></div>
+      <div class="br-mini-stats">
+        <span id="boss-hero-dmg-${idx}">⚔️ 0 DMG</span>
+      </div>
+    `;
+    strip.appendChild(card);
+  });
+
+  showScreen("battle");
+  showAnnouncer("BOSS: MAHORAGA!");
+  audio.roundStart();
+}
+
+function updateBossRaid(dt) {
+  if (state.paused || !bossEntity) return;
+
+  arenaRenderer.update(dt);
+  vfx.update(dt);
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 38);
+  if (state.hitstop > 0) {
+    state.hitstop -= dt;
+    return;
+  }
+
+  const arena = ARENAS[state.arenaIdx];
+  const all = [...bossHeroes, bossEntity];
+
+  if (state.roundPhase === "intro") {
+    state.phaseTimer -= dt;
+    if (state.phaseTimer <= 0.5 && $("#announcer").textContent !== "FIGHT!") {
+      showAnnouncer("FIGHT!");
+    }
+    if (state.phaseTimer <= 0) {
+      state.roundPhase = "fight";
+      hideAnnouncer();
+    }
+    for (const f of all) f.update(dt, {}, all, arena, vfx, projectiles, false);
+  } else if (state.roundPhase === "fight") {
+    if (state.maxTime > 0) state.timer = Math.max(0, state.timer - dt);
+
+    // Enrage check at 50% HP
+    if (!bossEntity.enraged && bossEntity.hp > 0 && bossEntity.hp <= bossEntity.maxHp * 0.5) {
+      bossEntity.enraged = true;
+      bossEntity.meta = {
+        ...bossEntity.meta,
+        speed: Math.round(bossEntity.meta.speed * 1.2),
+        power: bossEntity.meta.power * 1.2,
+      };
+      $("#boss-enrage-tag").classList.remove("hidden");
+      vfx.spawnRing(bossEntity.x, bossEntity.y - 60, "#ef4444", 220, 0.5);
+      showAnnouncer("MAHORAGA CUỒNG NỘ!");
+      audio.slam();
+      setTimeout(() => {
+        if (state.roundPhase === "fight") hideAnnouncer();
+      }, 1400);
+    }
+
+    for (const h of bossHeroes) {
+      if (h.eliminated) continue;
+      if (h.state === "ko") {
+        h.update(dt, {}, all, arena, vfx, projectiles, false);
+        h.respawnTimer += dt;
+        if (h.respawnTimer >= 1.8) {
+          h.respawnTimer = 0;
+          if (h.lives > 1) {
+            h.lives -= 1;
+            h.respawn(180 + Math.random() * 240);
+            vfx.spawnRing(h.x, h.y - 40, "#38bdf8", 85, 0.3);
+          } else {
+            h.lives = 0;
+            h.eliminated = true;
+          }
+        }
+        continue;
+      }
+      const inp = !h.isAI ? readPlayerInput(h.slot) : {};
+      h.update(dt, inp, all, arena, vfx, projectiles, false);
+    }
+
+    bossEntity.update(dt, {}, all, arena, vfx, projectiles, false);
+
+    // Combat: Heroes vs Boss
+    for (const h of bossHeroes) {
+      if (h.eliminated || h.state === "ko") continue;
+      if (bossEntity.state !== "ko") {
+        checkHit(h, bossEntity, dt);
+        checkHit(bossEntity, h, dt);
+      }
+    }
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const proj = projectiles[i];
+      proj.life -= dt;
+      proj.x += proj.vx * dt;
+      if (proj.life <= 0 || proj.x < 0 || proj.x > ARENA_WIDTH) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+      const targets = proj.owner.team === 1 ? [bossEntity] : bossHeroes;
+      for (const target of targets) {
+        if (!target || target.eliminated || target.state === "ko") continue;
+        const hurt = target.getHurtbox();
+        if (
+          proj.x + proj.radius > hurt.x &&
+          proj.x - proj.radius < hurt.x + hurt.w &&
+          proj.y + proj.radius > hurt.y &&
+          proj.y - proj.radius < hurt.y + hurt.h
+        ) {
+          const res = target.takeDamage({
+            dmg: proj.damage,
+            knockX: 220,
+            knockY: -120,
+            hitstun: 0.25,
+            attacker: proj.owner,
+            vfx,
+          });
+          if (res.hit) {
+            state.hitstop = 0.03;
+            state.shake = Math.max(state.shake, 5);
+            projectiles.splice(i, 1);
+            break;
+          }
+        }
+      }
+    }
+
+    if (bossEntity.hp <= 0) {
+      finishBossRaid(true);
+    } else if (bossHeroes.every((h) => h.eliminated) || (state.maxTime > 0 && state.timer <= 0)) {
+      finishBossRaid(false);
+    }
+  }
+
+  updateCamera(dt);
+  updateBossHUD();
+}
+
+function updateBossHUD() {
+  if (!bossEntity) return;
+  const bpct = Math.max(0, (bossEntity.hp / bossEntity.maxHp) * 100);
+  $("#boss-hp-fill").style.width = `${bpct}%`;
+  $("#boss-hp-text").textContent = `${Math.ceil(bossEntity.hp)} / ${bossEntity.maxHp}`;
+  $("#boss-timer").textContent = state.maxTime === 0 ? "∞" : Math.ceil(state.timer);
+
+  bossHeroes.forEach((h, idx) => {
+    const card = $(`#boss-hero-${idx}`);
+    if (!card) return;
+    card.classList.toggle("dead", h.eliminated);
+    const pct = Math.max(0, Math.round((h.hp / h.maxHp) * 100));
+    $(`#boss-hero-hp-${idx}`).style.width = `${pct}%`;
+    $(`#boss-hero-lives-${idx}`).textContent = h.eliminated ? "LOẠI" : `❤️${h.lives}`;
+    $(`#boss-hero-dmg-${idx}`).textContent = `⚔️ ${Math.round(h.damageDealt)} DMG`;
+  });
+}
+
+function finishBossRaid(heroesWon) {
+  state.matchOver = true;
+  state.roundPhase = "over";
+  hideAnnouncer();
+
+  if (heroesWon) {
+    bossEntity.eliminated = false;
+    bossHeroes.forEach((h) => {
+      if (!h.eliminated) h.state = "victory";
+    });
+  } else {
+    bossEntity.state = "victory";
+  }
+
+  $("#modal-card").classList.add("wide");
+  $("#modal-title").textContent = heroesWon
+    ? "🏆 ĐÃ HẠ GỤC BOSS MAHORAGA!"
+    : "💀 BOSS MAHORAGA CHIẾN THẮNG!";
+  $("#modal-sub").textContent = heroesWon
+    ? "Chiến thắng vang dội! Bảng đóng góp sát thương:"
+    : `Boss còn ${Math.ceil(bossEntity.hp)} / ${bossEntity.maxHp} HP`;
+
+  const sorted = [...bossHeroes].sort((a, b) => b.damageDealt - a.damageDealt);
+  const lb = $("#br-leaderboard");
+  lb.classList.remove("hidden");
+  lb.innerHTML = `
+    <div class="br-lb-row head">
+      <span>Hạng</span><span>Anh hùng</span><span>Mạng</span><span>Hạ gục</span><span>Máu còn</span><span>Sát thương</span>
+    </div>
+  `;
+  sorted.forEach((h, idx) => {
+    const row = document.createElement("div");
+    row.className = "br-lb-row" + (idx === 0 ? " rank-1" : "") + (!h.isAI ? " is-human" : "");
+    row.innerHTML = `
+      <strong>#${idx + 1}</strong>
+      <span><b>${h.label}</b> — ${h.meta.name}</span>
+      <span>❤️ ${h.lives}</span>
+      <span>⚔️ ${h.kills}</span>
+      <span>${h.eliminated ? "0%" : Math.round((h.hp / h.maxHp) * 100) + "%"}</span>
+      <span>${Math.round(h.damageDealt)}</span>
+    `;
+    lb.appendChild(row);
+  });
+
+  $("#btn-resume").classList.add("hidden");
+  $("#battle-modal").classList.remove("hidden");
+}
 
 function loop(now) {
   const rawDt = Math.min(0.05, (now - lastTime) / 1000);
@@ -948,9 +1743,17 @@ function loop(now) {
 
   if (state.screen === "select") {
     renderSelectPreviews();
-  } else if (state.screen === "battle" && p1 && p2) {
-    updateBattle(rawDt);
-    renderBattle();
+  } else if (state.screen === "battle") {
+    if (state.mode === "br" && brFighters.length > 0) {
+      updateBattleRoyale(rawDt);
+      renderBattle();
+    } else if (state.mode === "boss" && bossEntity) {
+      updateBossRaid(rawDt);
+      renderBattle();
+    } else if (p1 && p2) {
+      updateBattle(rawDt);
+      renderBattle();
+    }
   }
 
   keysPressed.clear();
@@ -1011,6 +1814,9 @@ function handleNetData(data) {
       state.p1Idx = data.p1Idx;
       state.p2Idx = data.p2Idx;
       state.arenaIdx = data.arenaIdx;
+      if (data.hpScale !== undefined) state.hpScale = data.hpScale;
+      if (data.hpRegen !== undefined) state.hpRegen = data.hpRegen;
+      if (data.maxTime !== undefined) state.maxTime = data.maxTime;
       startMatch();
       break;
     }
@@ -1115,14 +1921,14 @@ function updateBattle(dt) {
     resolveCombat(dt);
 
     if (state.mode !== "training") {
-      state.timer = Math.max(0, state.timer - dt);
+      if (state.maxTime > 0) state.timer = Math.max(0, state.timer - dt);
       if (p1.hp <= 0 && p2.hp <= 0) {
         endRound(0, "DOUBLE K.O.!");
       } else if (p2.hp <= 0) {
         endRound(1, "K.O.!");
       } else if (p1.hp <= 0) {
         endRound(2, "K.O.!");
-      } else if (state.timer <= 0) {
+      } else if (state.maxTime > 0 && state.timer <= 0) {
         const w = p1.hp > p2.hp ? 1 : p2.hp > p1.hp ? 2 : 0;
         endRound(w, "HẾT GIỜ!");
       }
@@ -1173,10 +1979,28 @@ function updateBattle(dt) {
 }
 
 function updateCamera(dt) {
-  const midX = (p1.x + p2.x) * 0.5;
-  const midY = Math.min(FLOOR_Y - 125, (p1.y + p2.y) * 0.5 - 80);
-  const dist = Math.abs(p1.x - p2.x);
-  const targetZoom = Math.max(0.82, Math.min(1.22, 920 / Math.max(460, dist + 280)));
+  let list = [];
+  if (state.mode === "br") {
+    list = brFighters.filter((f) => !f.eliminated);
+    if (list.length === 0) list = brFighters;
+  } else if (state.mode === "boss" && bossEntity) {
+    list = [...bossHeroes.filter((h) => !h.eliminated), bossEntity];
+  } else if (p1 && p2) {
+    list = [p1, p2];
+  }
+  if (list.length === 0) return;
+
+  let minX = Infinity, maxX = -Infinity, sumY = 0;
+  for (const f of list) {
+    if (f.x < minX) minX = f.x;
+    if (f.x > maxX) maxX = f.x;
+    sumY += f.y;
+  }
+  const midX = (minX + maxX) * 0.5;
+  const midY = Math.min(FLOOR_Y - 125, sumY / list.length - 85);
+  const span = maxX - minX;
+  const minZoom = state.mode === "br" ? 0.68 : 0.82;
+  const targetZoom = Math.max(minZoom, Math.min(1.22, 940 / Math.max(460, span + 300)));
 
   state.camX += (midX - state.camX) * Math.min(1, dt * 7);
   state.camY += (midY - state.camY) * Math.min(1, dt * 7);
@@ -1208,8 +2032,15 @@ function renderBattle() {
 
   arenaRenderer.draw(ctx, arena, state.camX, state.totalTime);
 
-  p1.draw(ctx);
-  p2.draw(ctx);
+  if (state.mode === "br") {
+    for (const f of brFighters) f.draw(ctx);
+  } else if (state.mode === "boss" && bossEntity) {
+    for (const h of bossHeroes) h.draw(ctx);
+    bossEntity.draw(ctx);
+  } else {
+    p1.draw(ctx);
+    p2.draw(ctx);
+  }
 
   // Projectiles
   for (const proj of projectiles) {

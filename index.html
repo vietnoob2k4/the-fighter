@@ -50,6 +50,20 @@
               <small>P2P WebRTC / Online Room</small>
             </span>
           </button>
+          <button class="btn-mode" data-mode="br">
+            <span class="mode-icon">👑</span>
+            <span class="mode-text">
+              <strong>BATTLE ROYALE</strong>
+              <small>Sinh Tồn 1 Mạng / Vô Hạn Mạng</small>
+            </span>
+          </button>
+          <button class="btn-mode" data-mode="boss">
+            <span class="mode-icon">👹</span>
+            <span class="mode-text">
+              <strong>ĐÁNH BOSS</strong>
+              <small>1 Mình Hoặc Co-op Nhiều Người</small>
+            </span>
+          </button>
           <button class="btn-mode" data-mode="training">
             <span class="mode-icon">🥋</span>
             <span class="mode-text">
@@ -196,6 +210,51 @@
             <button class="diff-btn" data-diff="easy">Dễ</button>
             <button class="diff-btn active" data-diff="normal">Thường</button>
             <button class="diff-btn" data-diff="hard">Khó</button>
+            <button class="diff-btn" data-diff="insane">Siêu Khó</button>
+          </div>
+          <div id="match-settings-wrap" class="match-settings-wrap">
+            <span>Máu tối đa:</span>
+            <button class="hp-btn" data-hpscale="0.5">0.5x</button>
+            <button class="hp-btn active" data-hpscale="1">1x</button>
+            <button class="hp-btn" data-hpscale="1.5">1.5x</button>
+            <button class="hp-btn" data-hpscale="2">2x</button>
+            <button class="hp-btn" data-hpscale="3">3x</button>
+            <button id="btn-hp-regen" class="regen-btn" style="margin-left:8px;">Hồi máu: Tắt</button>
+            <span style="margin-left:8px;">Thời gian:</span>
+            <button class="time-btn" data-time="60">60s</button>
+            <button class="time-btn active" data-time="90">90s</button>
+            <button class="time-btn" data-time="120">120s</button>
+            <button class="time-btn" data-time="180">180s</button>
+            <button class="time-btn" data-time="0">∞</button>
+          </div>
+          <div id="br-options-wrap" class="br-options-wrap hidden">
+            <span>Thể thức:</span>
+            <button class="br-sub-btn active" data-brsub="one-life">Chết 1 Lần</button>
+            <button class="br-sub-btn" data-brsub="infinite">Vô Hạn Mạng</button>
+            <span style="margin-left:8px;">Số đấu sĩ:</span>
+            <button class="br-cnt-btn" data-brcnt="4">4</button>
+            <button class="br-cnt-btn active" data-brcnt="6">6</button>
+            <button class="br-cnt-btn" data-brcnt="8">8</button>
+            <button id="btn-br-2p" class="br-sub-btn" style="margin-left:8px;">+ P2 Local: Tắt</button>
+          </div>
+          <div id="br-options-wrap" class="br-options-wrap hidden">
+            <span>Thể thức:</span>
+            <button class="br-sub-btn active" data-brsub="one-life">Chết 1 Lần</button>
+            <button class="br-sub-btn" data-brsub="infinite">Vô Hạn Mạng</button>
+            <span style="margin-left:8px;">Số đấu sĩ:</span>
+            <button class="br-cnt-btn" data-brcnt="4">4</button>
+            <button class="br-cnt-btn active" data-brcnt="6">6</button>
+            <button class="br-cnt-btn" data-brcnt="8">8</button>
+            <button id="btn-br-2p" class="br-sub-btn" style="margin-left:8px;">+ P2 Local: Tắt</button>
+          </div>
+          <div id="boss-options-wrap" class="br-options-wrap hidden">
+            <span>Tổ đội:</span>
+            <button class="boss-coop-btn active" data-bosscoop="1p">1P Solo</button>
+            <button class="boss-coop-btn" data-bosscoop="2p">2P Cùng Máy</button>
+            <span style="margin-left:8px;">Đồng đội AI:</span>
+            <button class="boss-ai-btn active" data-bossai="0">+0 AI</button>
+            <button class="boss-ai-btn" data-bossai="1">+1 AI</button>
+            <button class="boss-ai-btn" data-bossai="2">+2 AI</button>
           </div>
         </div>
         <button id="btn-random" class="btn-small">🎲 Ngẫu nhiên</button>
@@ -259,7 +318,8 @@
 
       <!-- HUD Overlay -->
       <div class="battle-hud">
-        <div class="hud-top">
+        <!-- Standard 1v1 HUD -->
+        <div class="hud-top" id="hud-1v1">
           <!-- P1 HUD -->
           <div class="hud-player p1">
             <div class="hud-meta">
@@ -307,6 +367,41 @@
           </div>
         </div>
 
+        <!-- Battle Royale HUD -->
+        <div class="hud-br hidden" id="hud-br">
+          <div id="br-roster-strip" class="br-roster-strip"></div>
+          <div class="br-center-bar">
+            <span id="br-mode-badge" class="round-badge">SINH TỒN • 1 MẠNG</span>
+            <span id="br-alive-badge" class="br-alive-badge">Còn sống: 6/6</span>
+            <div class="timer-box" id="br-timer">90</div>
+            <div class="hud-actions">
+              <button id="btn-br-mute" class="icon-btn" title="Âm thanh">🔊</button>
+              <button id="btn-br-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boss Raid HUD -->
+        <div class="hud-boss hidden" id="hud-boss">
+          <div class="boss-bar-wrap">
+            <div class="boss-bar-head">
+              <span class="boss-name">👹 MAHORAGA — BÁT ÁC KIẾM THẦN TƯỚNG</span>
+              <span id="boss-enrage-tag" class="boss-enrage-tag hidden">⚡ CUỒNG NỘ</span>
+              <div class="boss-head-right">
+                <span id="boss-timer" class="boss-timer">120</span>
+                <button id="btn-boss-mute" class="icon-btn" title="Âm thanh">🔊</button>
+                <button id="btn-boss-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
+              </div>
+            </div>
+            <div class="boss-hp-outer">
+              <div class="boss-hp-fill" id="boss-hp-fill"></div>
+              <div class="boss-phase-mark"></div>
+              <span class="hp-text" id="boss-hp-text">3200 / 3200</span>
+            </div>
+          </div>
+          <div id="boss-heroes-strip" class="br-roster-strip"></div>
+        </div>
+
         <!-- Center Announcer -->
         <div id="announcer" class="announcer hidden">ROUND 1</div>
 
@@ -320,9 +415,10 @@
 
       <!-- Pause / Match End Modal -->
       <div id="battle-modal" class="modal hidden">
-        <div class="modal-card">
+        <div class="modal-card" id="modal-card">
           <h2 id="modal-title">TẠM DỪNG</h2>
           <p id="modal-sub">Trận đấu đang tạm dừng</p>
+          <div id="br-leaderboard" class="br-leaderboard hidden"></div>
           <div class="modal-buttons">
             <button id="btn-resume" class="btn-modal primary">Tiếp tục</button>
             <button id="btn-rematch" class="btn-modal">Đấu lại (Rematch)</button>

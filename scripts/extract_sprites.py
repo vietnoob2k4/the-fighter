@@ -249,6 +249,183 @@ FIGHTER_META = {
             "skill2": "Tam Thiên Thế Giới",
         },
     },
+    "15": {
+        "name": "Genos",
+        "title": "Demon Cyborg",
+        "src": "sprite/Gemini_Generated_Image (1).png",
+        "color": "#f97316",
+        "accent": "#fde047",
+        "archetype": "Hỏa Lực",
+        "hp": 1020,
+        "speed": 395,
+        "power": 1.1,
+        "ranged": True,
+        "skills": {
+            "melee": "Cận Chiến Cơ Khí",
+            "attack": "Đại Pháo Thiêu Hủy",
+            "skill1": "Vòng Xoáy Phản Lực",
+            "skill2": "Địa Chấn Hỏa Lực",
+        },
+    },
+    "16": {
+        "name": "DIO & The World",
+        "title": "Time Stopper",
+        "src": "sprite/Gemini_Generated_Image (2).png",
+        "color": "#eab308",
+        "accent": "#fef08a",
+        "archetype": "Stand",
+        "hp": 1120,
+        "speed": 370,
+        "power": 1.15,
+        "skills": {
+            "melee": "Stand Combo",
+            "attack": "MUDA MUDA Rush",
+            "skill1": "Vòng Xoáy Thời Gian",
+            "skill2": "ZA WARUDO Slam",
+        },
+    },
+    "17": {
+        "name": "Vegeta",
+        "title": "Saiyan Prince",
+        "src": "sprite/Gemini_Generated_Image (3).png",
+        "color": "#6366f1",
+        "accent": "#c084fc",
+        "archetype": "Chiến Binh Ki",
+        "hp": 1080,
+        "speed": 390,
+        "power": 1.14,
+        "ranged": True,
+        "skills": {
+            "melee": "Saiyan Combo",
+            "attack": "Đại Pháo Galick Gun",
+            "skill1": "Vòng Xoáy Ki",
+            "skill2": "Final Flash Slam",
+        },
+    },
+    "18": {
+        "name": "Son Goku",
+        "title": "Earth's Mightiest",
+        "src": "sprite/Gemini_Generated_Image (4).png",
+        "color": "#38bdf8",
+        "accent": "#7dd3fc",
+        "archetype": "Toàn Diện",
+        "hp": 1100,
+        "speed": 400,
+        "power": 1.15,
+        "ranged": True,
+        "skills": {
+            "melee": "Võ Thuật Quy Tiên",
+            "attack": "Sóng Kamehameha",
+            "skill1": "Vòng Xoáy Ki",
+            "skill2": "Địa Chấn Siêu Saiyan",
+        },
+    },
+    "19": {
+        "name": "Nobara Kugisaki",
+        "title": "Straw Doll Sorcerer",
+        "src": "sprite/Gemini_Generated_Image (5).png",
+        "color": "#ec4899",
+        "accent": "#f9a8d4",
+        "archetype": "Chú Thuật",
+        "hp": 960,
+        "speed": 385,
+        "power": 1.06,
+        "ranged": True,
+        "skills": {
+            "melee": "Búa Đinh Cận Chiến",
+            "attack": "Đinh Thần Chú",
+            "skill1": "Vòng Xoáy Cộng Hưởng",
+            "skill2": "Địa Chấn Trừ Đinh",
+        },
+    },
+    "20": {
+        "name": "Android 18",
+        "title": "Infinite Energy",
+        "src": "sprite/Gemini_Generated_Image (6).png",
+        "color": "#06b6d4",
+        "accent": "#a5f3fc",
+        "archetype": "Tốc Độ",
+        "hp": 1030,
+        "speed": 410,
+        "power": 1.08,
+        "skills": {
+            "melee": "Liên Hoàn Cước",
+            "attack": "Xung Kích Năng Lượng",
+            "skill1": "Vòng Xoáy Năng Lượng",
+            "skill2": "Địa Chấn Đại Lực",
+        },
+    },
+    "21": {
+        "name": "Mai Shiranui",
+        "title": "Kunoichi of Flame",
+        "src": "sprite/Gemini_Generated_Image (7).png",
+        "color": "#ef4444",
+        "accent": "#fb923c",
+        "archetype": "Nhẫn Giả",
+        "hp": 970,
+        "speed": 420,
+        "power": 1.06,
+        "skills": {
+            "melee": "Hỏa Vũ Cận Chiến",
+            "attack": "Liên Hoàn Hỏa Quạt",
+            "skill1": "Vòng Xoáy Hỏa Quạt",
+            "skill2": "Địa Chấn Hỏa Diễm",
+        },
+    },
+    "22": {
+        "name": "Cammy White",
+        "title": "Killer Bee",
+        "src": "sprite/Gemini_Generated_Image (8).png",
+        "color": "#22c55e",
+        "accent": "#86efac",
+        "archetype": "Áp Sát",
+        "hp": 980,
+        "speed": 425,
+        "power": 1.07,
+        "skills": {
+            "melee": "Cước Pháp Đặc Nhiệm",
+            "attack": "Cannon Spike Rush",
+            "skill1": "Vòng Xoáy Xoắn Ốc",
+            "skill2": "Địa Chấn Đại Lực",
+        },
+    },
+    "23": {
+        "name": "Chun-Li",
+        "title": "Strongest Woman",
+        "src": "sprite/Gemini_Generated_Image (9).png",
+        "color": "#3b82f6",
+        "accent": "#93c5fd",
+        "archetype": "Liên Cước",
+        "hp": 1020,
+        "speed": 410,
+        "power": 1.08,
+        "skills": {
+            "melee": "Võ Thuật Trung Hoa",
+            "attack": "Bách Liệt Cước (Lightning)",
+            "skill1": "Vòng Xoáy Bạch Hạc",
+            "skill2": "Địa Chấn Đại Lực",
+        },
+    },
+}
+
+BOSS_META = {
+    "id": "boss_mahoraga",
+    "name": "Mahoraga",
+    "title": "Bát Ác Kiếm Thần Tướng",
+    "src": "boss/Gemini_Generated_Image (1).png",
+    "color": "#f59e0b",
+    "accent": "#fef08a",
+    "archetype": "BOSS TỐI THƯỢNG",
+    "hp": 3200,
+    "speed": 335,
+    "power": 1.25,
+    "scale": 1.35,
+    "skills": {
+        "melee": "Pháp Luân Trọng Kích",
+        "attack": "Trảm Thần Kiếm",
+        "skill1": "Vòng Xoáy Thích Ứng",
+        "skill2": "Địa Chấn Thánh Kiếm",
+    },
 }
 
 
@@ -315,8 +492,7 @@ def slice_row_frames(alpha_band: np.ndarray, row_name: str):
     return clean
 
 
-def process_fighter(fid: str):
-    src_path = os.path.join(SPRITE_DIR, fid, "Gemini_Generated_Image (1).png")
+def process_sheet(fid: str, src_path: str, base_meta: dict):
     im = Image.open(src_path).convert("RGBA")
     arr = np.array(im)
     alpha = arr[:, :, 3]
@@ -401,7 +577,8 @@ def process_fighter(fid: str):
             for f in flist
         ]
 
-    meta = dict(FIGHTER_META[fid])
+    meta = dict(base_meta)
+    meta.pop("src", None)
     meta["id"] = fid
     meta["atlas"] = f"assets/fighters/{fid}.png"
     meta["animations"] = anims
@@ -412,8 +589,11 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     roster = []
     for fid in sorted(FIGHTER_META.keys()):
-        print(f"Processing fighter {fid} ({FIGHTER_META[fid]['name']})...")
-        meta = process_fighter(fid)
+        info = FIGHTER_META[fid]
+        src_rel = info.get("src", os.path.join("sprite", fid, "Gemini_Generated_Image (1).png"))
+        src_path = os.path.join(ROOT, src_rel)
+        print(f"Processing fighter {fid} ({info['name']})...")
+        meta = process_sheet(fid, src_path, info)
         counts = {k: len(v) for k, v in meta["animations"].items()}
         print(f"  -> frames: {counts}")
         roster.append(meta)
@@ -422,6 +602,18 @@ def main():
     with open(roster_path, "w", encoding="utf-8") as f:
         json.dump(roster, f, ensure_ascii=False, indent=2)
     print(f"Done! Saved {len(roster)} fighters to {roster_path}")
+
+    # Extract Boss
+    boss_src = os.path.join(ROOT, BOSS_META["src"])
+    if os.path.exists(boss_src):
+        print(f"Processing BOSS ({BOSS_META['name']})...")
+        boss_data = process_sheet(BOSS_META["id"], boss_src, BOSS_META)
+        counts = {k: len(v) for k, v in boss_data["animations"].items()}
+        print(f"  -> boss frames: {counts}")
+        boss_path = os.path.join(OUT_DIR, "boss.json")
+        with open(boss_path, "w", encoding="utf-8") as f:
+            json.dump(boss_data, f, ensure_ascii=False, indent=2)
+        print(f"Saved boss to {boss_path}")
 
 
 if __name__ == "__main__":
