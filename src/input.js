@@ -1,6 +1,7 @@
 import { audio } from "./audio.js";
 import { isNetMode, net, state } from "./state.js";
 import { DEFAULT_KEYBINDS, loadKeybinds, saveKeybinds } from "./storage.js";
+import { readTouchInput } from "./touchControls.js";
 
 export const keysDown = new Set();
 export const keysPressed = new Set();
@@ -170,7 +171,7 @@ export function readNetClientInput() {
     skill2: keysPressed.has("KeyL") || keysPressed.has("KeyI") || keysPressed.has("Numpad4"),
     ult: keysPressed.has(b1.ult) || keysPressed.has(b2.ult) || keysPressed.has("KeyE") || keysPressed.has("KeyO"),
   };
-  return mergeInput(kb, readGamepad(1));
+  return mergeInput(mergeInput(kb, readGamepad(1)), readTouchInput());
 }
 
 function isSingleLocalPlayer() {
@@ -217,5 +218,6 @@ export function readPlayerInput(slot) {
           skill2: keysPressed.has(b.skill2) || keysPressed.has("Numpad4"),
           ult: keysPressed.has(b.ult || "KeyO") || keysPressed.has("Numpad5"),
         };
-  return mergeInput(kb, readGamepad(slot));
+  const merged = mergeInput(kb, readGamepad(slot));
+  return slot === 1 ? mergeInput(merged, readTouchInput()) : merged;
 }

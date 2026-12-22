@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Multiverse Brawl — PvP Combat Arena</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -415,6 +415,7 @@
             <div class="timer-box" id="hud-timer">99</div>
             <div id="hud-ping" class="ping-pill hidden">📶 --ms</div>
             <div class="hud-actions">
+              <button id="btn-touch-toggle" class="icon-btn touch-toggle-btn" title="Phím ảo &amp; Analog cảm ứng">📱</button>
               <button id="btn-mute" class="icon-btn" title="Âm thanh">🔊</button>
               <button id="btn-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
             </div>
@@ -453,6 +454,7 @@
             <span id="br-alive-badge" class="br-alive-badge">Còn sống: 6/6</span>
             <div class="timer-box" id="br-timer">90</div>
             <div class="hud-actions">
+              <button id="btn-br-touch" class="icon-btn touch-toggle-btn" title="Phím ảo &amp; Analog cảm ứng">📱</button>
               <button id="btn-br-mute" class="icon-btn" title="Âm thanh">🔊</button>
               <button id="btn-br-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
             </div>
@@ -467,6 +469,7 @@
               <span id="boss-enrage-tag" class="boss-enrage-tag hidden">⚡ CUỒNG NỘ</span>
               <div class="boss-head-right">
                 <span id="boss-timer" class="boss-timer">120</span>
+                <button id="btn-boss-touch" class="icon-btn touch-toggle-btn" title="Phím ảo &amp; Analog cảm ứng">📱</button>
                 <button id="btn-boss-mute" class="icon-btn" title="Âm thanh">🔊</button>
                 <button id="btn-boss-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
               </div>
@@ -499,6 +502,57 @@
           <span>P1: WASD(4 hướng) + Space(Nhảy) Q(Đỡ/Parry) Shift(Lướt) F/G/H/J + E(Thức Tỉnh 100⚡)</span>
           <span>•</span>
           <span id="hud-p2-hint">P2: ↑←↓→(4 hướng) + Num0(Nhảy) /(Đỡ/Parry) R.Shift(Lướt) K/L/U/I + O(100⚡)</span>
+        </div>
+      </div>
+
+      <!-- Handheld / Mobile Touch Analog & Skill Controls -->
+      <div id="touch-controls" class="touch-controls hidden" aria-label="Điều khiển cảm ứng">
+        <div id="tc-stick-zone" class="tc-stick-zone">
+          <div id="tc-stick-base" class="tc-stick-base">
+            <span class="tc-dir tc-dir-up">▲</span>
+            <span class="tc-dir tc-dir-down">▼</span>
+            <span class="tc-dir tc-dir-left">◀</span>
+            <span class="tc-dir tc-dir-right">▶</span>
+            <div id="tc-stick-knob" class="tc-stick-knob"></div>
+          </div>
+        </div>
+
+        <div class="tc-buttons-zone">
+          <button type="button" id="tc-btn-melee" class="tc-btn tc-btn-primary" data-action="melee">
+            <span class="tc-ico">👊</span>
+            <span class="tc-lbl">ĐÁNH</span>
+          </button>
+          <button type="button" id="tc-btn-attack" class="tc-btn tc-btn-sig" data-action="attack">
+            <span class="tc-ico">☄️</span>
+            <span class="tc-lbl">CHIÊU</span>
+          </button>
+          <button type="button" id="tc-btn-sk1" class="tc-btn tc-btn-skill" data-action="skill1">
+            <span class="tc-ico">🌀</span>
+            <span class="tc-lbl">XOÁY</span>
+            <span class="tc-cost">35⚡</span>
+          </button>
+          <button type="button" id="tc-btn-sk2" class="tc-btn tc-btn-skill2" data-action="skill2">
+            <span class="tc-ico">💥</span>
+            <span class="tc-lbl">CHẤN</span>
+            <span class="tc-cost">65⚡</span>
+          </button>
+          <button type="button" id="tc-btn-ult" class="tc-btn tc-btn-ult locked" data-action="ult">
+            <span class="tc-ico">⚡</span>
+            <span class="tc-lbl">THỨC TỈNH</span>
+            <span class="tc-cost">100⚡</span>
+          </button>
+          <button type="button" id="tc-btn-jump" class="tc-btn tc-btn-util" data-action="jumpPressed">
+            <span class="tc-ico">⬆️</span>
+            <span class="tc-lbl">NHẢY</span>
+          </button>
+          <button type="button" id="tc-btn-dash" class="tc-btn tc-btn-util" data-action="dash">
+            <span class="tc-ico">💨</span>
+            <span class="tc-lbl">LƯỚT</span>
+          </button>
+          <button type="button" id="tc-btn-block" class="tc-btn tc-btn-block" data-action="block">
+            <span class="tc-ico">🛡️</span>
+            <span class="tc-lbl">ĐỠ</span>
+          </button>
         </div>
       </div>
 

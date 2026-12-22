@@ -35,6 +35,13 @@ import {
   vfx,
 } from "./state.js";
 import { recordMatchResult } from "./storage.js";
+import {
+  clearTouchPressed,
+  resetAllTouchInputs,
+  setupTouchControls,
+  toggleTouchControls,
+  updateTouchControlsHUD,
+} from "./touchControls.js";
 
 const MODE_CONFIG = {
   pvp: { title: "CHỌN CHIẾN BINH — 2P LOCAL PVP", p2Tag: "PLAYER 2", aiDiff: false, br: false, boss: false },
@@ -158,7 +165,17 @@ function setupUI() {
 
   ["#btn-pause", "#btn-br-pause", "#btn-boss-pause"].forEach((id) => {
     $(id)?.addEventListener("click", () => {
-      if (!state.matchOver) togglePause();
+      if (!state.matchOver) {
+        resetAllTouchInputs();
+        togglePause();
+      }
+    });
+  });
+
+  $$(".touch-toggle-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.click();
+      toggleTouchControls();
     });
   });
 
@@ -827,19 +844,28 @@ function loop(now) {
   if (state.screen === "select") {
     renderSelectPreviews();
   } else if (state.screen === "battle") {
+    let localFighter = null;
     if (state.mode === "br" && state.brFighters.length > 0) {
       updateBattleRoyale(rawDt, updateCamera);
       renderBattle();
+      localFighter =
+        state.brFighters.find((f) =>
+          state.brOnline ? f.peerId === net.myPeerId : !f.isAI && f.slot === 1
+        ) || state.brFighters[0];
     } else if (state.mode === "boss" && state.bossEntity) {
       updateBossRaid(rawDt, updateCamera);
       renderBattle();
+      localFighter = state.bossHeroes[0] || null;
     } else if (state.p1 && state.p2) {
       updateBattle(rawDt);
       renderBattle();
+      localFighter = isNetMode() && net.role === "client" ? state.p2 : state.p1;
     }
+    updateTouchControlsHUD(localFighter);
   }
 
   keysPressed.clear();
+  clearTouchPressed();
   requestAnimationFrame(loop);
 }
 
@@ -847,6 +873,7 @@ setupInput({
   onTogglePause: () => togglePause(),
   onStartMatch: triggerStartMatch,
 });
+setupTouchControls();
 setupUI();
 loadRoster().then(() => {
   requestAnimationFrame(loop);
