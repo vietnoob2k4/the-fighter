@@ -28,7 +28,7 @@ export function checkHit(attacker, defender, dt) {
     attacker.multiHitTimer -= dt;
     if (attacker.multiHitTimer <= 0) {
       attacker.multiHitTimer = cfg.multiHitInterval;
-      const dmg = Math.round(cfg.damage * attacker.meta.power);
+      const dmg = Math.round(cfg.damage * attacker.getPowerMult());
       const res = defender.takeDamage({
         dmg,
         knockX: cfg.knockX * 0.55,
@@ -45,7 +45,7 @@ export function checkHit(attacker, defender, dt) {
     }
   } else if (!attacker.moveHitDone) {
     attacker.moveHitDone = true;
-    const dmg = Math.round(cfg.damage * attacker.meta.power);
+    const dmg = Math.round(cfg.damage * attacker.getPowerMult());
     const res = defender.takeDamage({
       dmg,
       knockX: cfg.knockX,

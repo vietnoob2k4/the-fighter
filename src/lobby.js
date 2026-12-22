@@ -1,8 +1,9 @@
 import { audio } from "./audio.js";
-import { enterSelectScreen, updateRosterSelectionUI } from "./select.js";
-import { $, $$, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "./state.js";
+import { appendNetChat, enterSelectScreen, syncReadyUI, updateRosterSelectionUI } from "./select.js";
+import { $, $$, hideAnnouncer, isNetMode, net, showAnnouncer, showScreen, state, vfx } from "./state.js";
 
 let lanRefreshTimer = null;
+let pingTimer = null;
 let netHooks = {
   onStartMatch: () => {},
   onTriggerStartMatch: () => {},
@@ -90,13 +91,20 @@ function bindNetCallbacks() {
 
   net.onPeerConnected = () => {
     clearInterval(lanRefreshTimer);
+    clearInterval(pingTimer);
     setLobbyStatus("Đã kết nối 2 người!", true);
     state.remoteInput = {};
+    pingTimer = setInterval(() => {
+      if (net.connected && isNetMode()) {
+        net.send({ type: "ping", ts: performance.now() });
+      }
+    }, 2000);
     enterSelectScreen();
   };
 
   net.onPeerLeft = () => {
     clearInterval(lanRefreshTimer);
+    clearInterval(pingTimer);
     if (state.screen === "battle" || state.screen === "select") {
       $("#modal-title").textContent = "MẤT KẾT NỐI";
       $("#modal-sub").textContent = "Đối thủ đã rời khỏi trận đấu.";
@@ -221,6 +229,32 @@ export function setupLobbyUI(hooks) {
     const code = $("#online-join-code").value.trim();
     if (code) net.joinRoom(code);
   });
+
+  // Ready check & chat in Select screen
+  $("#btn-net-ready")?.addEventListener("click", () => {
+    if (!isNetMode()) return;
+    audio.click();
+    const mine = net.role === "host" ? "readyP1" : "readyP2";
+    state[mine] = !state[mine];
+    $("#btn-net-ready").classList.toggle("active", state[mine]);
+    $("#btn-net-ready").textContent = state[mine] ? "✓ Đã Sẵn Sàng" : "✓ Sẵn sàng";
+    syncReadyUI();
+    net.send({ type: "ready", slot: net.role === "host" ? 1 : 2, ready: state[mine] });
+  });
+
+  const sendChat = () => {
+    const inp = $("#net-chat-input");
+    const txt = inp?.value.trim();
+    if (!txt || !isNetMode()) return;
+    const who = net.role === "host" ? "P1" : "P2";
+    appendNetChat(who, txt);
+    net.send({ type: "chat", sender: who, text: txt });
+    inp.value = "";
+  };
+  $("#btn-net-chat-send")?.addEventListener("click", sendChat);
+  $("#net-chat-input")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendChat();
+  });
 }
 
 export function serializeFighter(f) {
@@ -246,8 +280,15 @@ function applyFighterSnap(f, s) {
     vfx.spawnHitSparks(f.x, f.y - 58, "#fde047", 10, 300);
     audio.hit(f.hp - s.hp >= 100);
   }
-  f.x = s.x;
-  f.y = s.y;
+  const dx = s.x - f.x;
+  const dy = s.y - f.y;
+  if (Math.abs(dx) < 90 && Math.abs(dy) < 90 && f.state === s.state) {
+    f.x += dx * 0.5;
+    f.y += dy * 0.5;
+  } else {
+    f.x = s.x;
+    f.y = s.y;
+  }
   f.vx = s.vx;
   f.vy = s.vy;
   f.facing = s.facing;
@@ -290,6 +331,36 @@ function handleNetData(data) {
     }
     case "request_rematch": {
       if (net.role === "host") netHooks.onTriggerStartMatch();
+      break;
+    }
+    case "ready": {
+      if (data.slot === 1) state.readyP1 = Boolean(data.ready);
+      else state.readyP2 = Boolean(data.ready);
+      syncReadyUI();
+      break;
+    }
+    case "chat": {
+      if (data.text) appendNetChat(data.sender || "Đối thủ", data.text);
+      break;
+    }
+    case "ping": {
+      net.send({ type: "pong", ts: data.ts });
+      break;
+    }
+    case "pong": {
+      const rtt = Math.max(1, Math.round(performance.now() - data.ts));
+      state.netPingMs = rtt;
+      const pText = `📶 Ping: ${rtt}ms`;
+      const sEl = $("#net-ping-select");
+      const hEl = $("#hud-ping");
+      if (sEl) {
+        sEl.textContent = pText;
+        sEl.classList.toggle("good", rtt < 80);
+      }
+      if (hEl) {
+        hEl.textContent = `📶 ${rtt}ms`;
+        hEl.classList.toggle("good", rtt < 80);
+      }
       break;
     }
     case "input": {

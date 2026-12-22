@@ -59,6 +59,9 @@ export const ARENAS = [
       { x: 250, y: 470, w: 230 },
       { x: 920, y: 470, w: 230 },
     ],
+    zones: [
+      { x: 700, y: FLOOR_Y, radius: 68, kind: "power", label: "BỤC CHIẾN THẦN (+DMG)" },
+    ],
   },
   {
     id: "jungle",
@@ -130,6 +133,13 @@ export const ARENAS = [
       { x: 1520, y: 425, w: 275, tile: "jungle_bridge_rope", h: 92 },
       { x: 1930, y: 485, w: 265, tile: "jungle_cliff_plat2", h: 108 },
     ],
+    hazards: [
+      { x: 1865, y: FLOOR_Y - 56, w: 104, h: 56, dmg: 38, knockY: -360, label: "CÂY ĂN THỊT!" },
+    ],
+    zones: [
+      { x: 507, y: FLOOR_Y, radius: 58, kind: "heal", label: "LỬA TRẠI (+HP)" },
+      { x: 1235, y: FLOOR_Y, radius: 75, kind: "energy", label: "ĐỀN CỔ (+⚡)" },
+    ],
   },
   {
     id: "multiverse",
@@ -178,6 +188,11 @@ export const ARENAS = [
     platforms: [
       { x: 260, y: 470, w: 230 },
       { x: 910, y: 470, w: 230 },
+    ],
+    zones: [
+      { x: 430, y: FLOOR_Y, radius: 55, kind: "energy", label: "RUNE XANH (+⚡)" },
+      { x: 700, y: FLOOR_Y, radius: 60, kind: "heal", label: "ĐÀI NƯỚC (+HP)" },
+      { x: 970, y: FLOOR_Y, radius: 55, kind: "power", label: "RUNE ĐỎ (+DMG)" },
     ],
   },
   {
@@ -228,6 +243,13 @@ export const ARENAS = [
       { x: 585, y: 390, w: 230 },
       { x: 980, y: 485, w: 210 },
     ],
+    hazards: [
+      { x: 85, y: FLOOR_Y - 46, w: 96, h: 46, dmg: 34, knockY: -340, label: "GAI MÁU!" },
+      { x: 470, y: FLOOR_Y - 50, w: 62, h: 50, dmg: 38, knockY: -410, label: "PHUN LỬA!" },
+      { x: 640, y: FLOOR_Y - 30, w: 120, h: 32, dmg: 45, knockY: -450, label: "DUNG NHAM!" },
+      { x: 868, y: FLOOR_Y - 50, w: 62, h: 50, dmg: 38, knockY: -410, label: "PHUN LỬA!" },
+      { x: 1225, y: FLOOR_Y - 46, w: 64, h: 46, dmg: 34, knockY: -340, label: "GAI THÉP!" },
+    ],
   },
   {
     id: "moonlight",
@@ -276,6 +298,9 @@ export const ARENAS = [
       { x: 310, y: 460, w: 240 },
       { x: 850, y: 460, w: 240 },
     ],
+    zones: [
+      { x: 700, y: FLOOR_Y, radius: 64, kind: "heal", label: "SUỐI ÁNH TRĂNG (+HP)" },
+    ],
   },
   {
     id: "beach",
@@ -320,6 +345,10 @@ export const ARENAS = [
       { x: 640, y: 410, w: 240, tile: "beach_deck_plat", h: 72 },
       { x: 1120, y: 410, w: 240, tile: "beach_deck_plat", h: 72 },
       { x: 1550, y: 485, w: 260, tile: "beach_pier_wide", h: 95, singleSprite: true },
+    ],
+    zones: [
+      { x: 1192, y: FLOOR_Y, radius: 75, kind: "heal", label: "CHÒI NGHỈ (+HP)" },
+      { x: 955, y: FLOOR_Y, radius: 65, kind: "energy", label: "BÃI BIỂN (+⚡)" },
     ],
   },
   {
@@ -375,6 +404,12 @@ export const ARENAS = [
       { x: 650, y: 395, w: 260, tile: "prison_wall_chainlink", h: 82 },
       { x: 1100, y: 395, w: 260, tile: "prison_wall_chainlink", h: 82 },
       { x: 1540, y: 480, w: 240, tile: "prison_table", h: 78, singleSprite: true },
+    ],
+    hazards: [
+      { x: 720, y: FLOOR_Y - 52, w: 185, h: 52, dmg: 32, knockY: -330, label: "KẼM GAI!" },
+    ],
+    zones: [
+      { x: 620, y: FLOOR_Y, radius: 60, kind: "energy", label: "TRẠM ĐIỆN (+⚡)" },
     ],
   },
   {
@@ -434,6 +469,14 @@ export const ARENAS = [
       { x: 1260, y: 425, w: 245, tile: "cave_plat_wood", h: 64 },
       { x: 1605, y: 485, w: 245, tile: "cave_bridge_stone", h: 84, singleSprite: true },
     ],
+    hazards: [
+      { x: 1425, y: FLOOR_Y - 68, w: 95, h: 68, dmg: 42, knockY: -400, label: "THÙNG TNT!" },
+    ],
+    zones: [
+      { x: 633, y: FLOOR_Y, radius: 60, kind: "energy", label: "PHA LÊ XANH (+⚡)" },
+      { x: 921, y: FLOOR_Y, radius: 58, kind: "heal", label: "LỬA TRẠI (+HP)" },
+      { x: 140, y: FLOOR_Y, radius: 58, kind: "power", label: "PHA LÊ TÍM (+DMG)" },
+    ],
   },
 ];
 
@@ -464,8 +507,15 @@ function collectArenaTileNames(arenas) {
 export class ArenaRenderer {
   constructor() {
     this.tiles = new Map();
+    this.tileVersion = 0;
+    this.arenaCaches = new Map();
+    this.glowSprites = new Map();
+
     for (const name of collectArenaTileNames(ARENAS)) {
       const img = new Image();
+      img.onload = () => {
+        this.tileVersion++;
+      };
       img.src = `assets/map/${name}.png`;
       this.tiles.set(name, img);
     }
@@ -486,6 +536,235 @@ export class ArenaRenderer {
     return null;
   }
 
+  getGlowSprite(color) {
+    let sprite = this.glowSprites.get(color);
+    if (sprite) return sprite;
+    sprite = document.createElement("canvas");
+    sprite.width = 128;
+    sprite.height = 128;
+    const gctx = sprite.getContext("2d");
+    const g = gctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    g.addColorStop(0, color + "55");
+    g.addColorStop(1, "transparent");
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, 128, 128);
+    this.glowSprites.set(color, sprite);
+    return sprite;
+  }
+
+  getArenaCache(arena) {
+    const existing = this.arenaCaches.get(arena.id);
+    if (existing && existing.tileVersion === this.tileVersion) {
+      return existing;
+    }
+
+    const arenaW = getArenaWidth(arena);
+    const ox = 450;
+    const oy = 120;
+    const totalW = arenaW + 900;
+    const staticH = FLOOR_Y + 320 + oy;
+
+    // 1. Pre-render static layer (back wall, static foliage, props, edge walls, platforms, floor)
+    const staticCanvas = document.createElement("canvas");
+    staticCanvas.width = totalW;
+    staticCanvas.height = staticH;
+    const sctx = staticCanvas.getContext("2d");
+    sctx.imageSmoothingEnabled = false;
+    sctx.translate(ox, oy);
+
+    // 2. Pre-render parallax backdrop layer
+    const bgY = FLOOR_Y - 340;
+    const bgH = 350;
+    const bgCanvas = document.createElement("canvas");
+    bgCanvas.width = totalW;
+    bgCanvas.height = bgH;
+    const bctx = bgCanvas.getContext("2d");
+    bctx.imageSmoothingEnabled = false;
+    bctx.translate(ox, -bgY);
+
+    let stalactiteCanvas = null;
+
+    if (arena.style === "beach") {
+      bctx.fillStyle = "#0369a1";
+      bctx.fillRect(-450, FLOOR_Y - 125, arenaW + 900, 125);
+      const waterTile = this.getTile("beach_floor_water");
+      if (waterTile) {
+        bctx.globalAlpha = 0.72;
+        for (let bx = -240; bx < arenaW + 240; bx += 110) {
+          bctx.drawImage(waterTile, bx, FLOOR_Y - 115, 110, 115);
+        }
+        bctx.globalAlpha = 1;
+      }
+    } else if (arena.style === "jungle") {
+      bctx.globalAlpha = 0.34;
+      const canopyImg = this.getTile("jungle_tree_canopy");
+      const palmImg = this.getTile("jungle_palm2");
+      for (let bx = -240; bx < arenaW + 240; bx += 220) {
+        if (canopyImg) bctx.drawImage(canopyImg, bx, FLOOR_Y - 310, 220, 270);
+        if (palmImg) bctx.drawImage(palmImg, bx + 110, FLOOR_Y - 250, 120, 230);
+      }
+      bctx.globalAlpha = 1;
+
+      // Midground jungle foliage silhouettes (static)
+      sctx.save();
+      sctx.globalAlpha = 0.45;
+      const bushImg = this.getTile("jungle_bush");
+      const fernImg = this.getTile("jungle_fern_big");
+      for (let bx = -120; bx < arenaW + 120; bx += 180) {
+        if (bushImg) sctx.drawImage(bushImg, bx, FLOOR_Y - 96, 130, 96);
+        if (fernImg) sctx.drawImage(fernImg, bx + 85, FLOOR_Y - 90, 110, 90);
+      }
+      sctx.restore();
+    } else {
+      // Distant parallax battlements silhouettes
+      bctx.globalAlpha = 0.28;
+      const bgWallImg = this.getTile("wall_battlement");
+      if (bgWallImg) {
+        for (let bx = -220; bx < arenaW + 220; bx += 220) {
+          bctx.drawImage(bgWallImg, bx, FLOOR_Y - 300, 220, 180);
+        }
+      }
+      bctx.globalAlpha = 1;
+
+      // Main Arena Back Wall (static)
+      const wallPattern = arena.wallPattern || ["wall_solid"];
+      const wallW = 200;
+      const wallH = 185;
+      const wallY = FLOOR_Y - wallH;
+      const wallCols = Math.ceil(arenaW / wallW);
+      for (let i = -1; i <= wallCols; i++) {
+        const idx = ((i % wallPattern.length) + wallPattern.length) % wallPattern.length;
+        const wImg = this.getTile(wallPattern[idx]);
+        const wx = i * wallW;
+        if (wImg) {
+          sctx.drawImage(wImg, wx, wallY, wallW, wallH);
+        } else {
+          sctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+          sctx.fillRect(wx, wallY, wallW - 2, wallH);
+        }
+      }
+
+      sctx.fillStyle = arena.style === "cave" ? "rgba(5, 4, 14, 0.36)" : "rgba(6, 10, 20, 0.28)";
+      sctx.fillRect(-200, wallY, arenaW + 400, wallH);
+
+      if (arena.style === "cave") {
+        stalactiteCanvas = document.createElement("canvas");
+        stalactiteCanvas.width = totalW;
+        stalactiteCanvas.height = 140;
+        const stctx = stalactiteCanvas.getContext("2d");
+        stctx.imageSmoothingEnabled = false;
+        stctx.translate(ox, -(wallY - 45));
+        const s1 = this.getTile("cave_stalactite1");
+        const s2 = this.getTile("cave_stalactite2");
+        for (let sx = -100; sx < arenaW + 100; sx += 190) {
+          if (s1) stctx.drawImage(s1, sx, wallY - 40, 95, 105);
+          if (s2) stctx.drawImage(s2, sx + 95, wallY - 30, 88, 95);
+        }
+      }
+    }
+
+    // Static Arena Props & Decor
+    if (arena.props) {
+      for (const p of arena.props) {
+        const pImg = this.getTile(p.tile);
+        if (pImg) {
+          sctx.drawImage(pImg, p.x, p.y, p.w, p.h);
+        }
+      }
+    }
+
+    // Left & Right Boundary Walls
+    const edgeImg = this.getTile(arena.edgeWall || "wall_palisade");
+    if (edgeImg) {
+      sctx.drawImage(edgeImg, -95, FLOOR_Y - 140, 140, 140);
+      sctx.drawImage(edgeImg, arenaW - 45, FLOOR_Y - 140, 140, 140);
+    }
+
+    // Platforms
+    for (const p of arena.platforms) {
+      const platImg = this.getTile(p.tile || arena.platformTile || "ledge_stone");
+      const platH = p.h || 56;
+      if (platImg) {
+        if (p.singleSprite || (p.tile && p.tile.startsWith("jungle_"))) {
+          sctx.drawImage(platImg, p.x, p.y, p.w, platH);
+        } else {
+          const segW = 92;
+          const count = Math.max(2, Math.round(p.w / segW));
+          const actualSegW = p.w / count;
+          for (let i = 0; i < count; i++) {
+            sctx.drawImage(platImg, p.x + i * actualSegW, p.y, actualSegW + 1, platH);
+          }
+        }
+      } else {
+        sctx.fillStyle = arena.platformColor;
+        sctx.fillRect(p.x, p.y, p.w, 16);
+      }
+      sctx.fillStyle = arena.platformTop;
+      sctx.fillRect(p.x, p.y, p.w, 3);
+    }
+
+    // Main Arena Floor
+    const floorTiles = arena.floorTiles || ["floor_stone_cobble"];
+    const tileSize = 112;
+    sctx.fillStyle = arena.floorColor;
+    sctx.fillRect(-450, FLOOR_Y, arenaW + 900, 320);
+
+    for (let row = 0; row < 2; row++) {
+      const fy = FLOOR_Y + row * tileSize;
+      let col = 0;
+      for (let fx = -224; fx < arenaW + 224; fx += tileSize) {
+        const idx = ((col + row * 2) % floorTiles.length + floorTiles.length) % floorTiles.length;
+        const fImg = this.getTile(floorTiles[idx]);
+        if (fImg) {
+          sctx.drawImage(fImg, fx, fy, tileSize, tileSize);
+        }
+        col++;
+      }
+    }
+
+    sctx.fillStyle = arena.floorTop;
+    sctx.globalAlpha = 0.55;
+    sctx.fillRect(-450, FLOOR_Y, arenaW + 900, 3);
+    sctx.globalAlpha = 1;
+
+    // 3. Pre-render celestial glow
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = 600;
+    glowCanvas.height = 600;
+    const gctx = glowCanvas.getContext("2d");
+    const rg = gctx.createRadialGradient(300, 300, 20, 300, 300, 300);
+    rg.addColorStop(0, arena.glowColor);
+    rg.addColorStop(1, "transparent");
+    gctx.fillStyle = rg;
+    gctx.fillRect(0, 0, 600, 600);
+
+    // 4. Pre-render sky gradient
+    const skyCanvas = document.createElement("canvas");
+    skyCanvas.width = 4;
+    skyCanvas.height = ARENA_HEIGHT + 550;
+    const skyCtx = skyCanvas.getContext("2d");
+    const grad = skyCtx.createLinearGradient(0, 120, 0, ARENA_HEIGHT + 300);
+    grad.addColorStop(0, arena.skyTop);
+    grad.addColorStop(1, arena.skyBot);
+    skyCtx.fillStyle = grad;
+    skyCtx.fillRect(0, 0, 4, skyCanvas.height);
+
+    const cache = {
+      tileVersion: this.tileVersion,
+      ox,
+      oy,
+      bgY,
+      staticCanvas,
+      bgCanvas,
+      stalactiteCanvas,
+      glowCanvas,
+      skyCanvas,
+      glowProps: (arena.props || []).filter((p) => p.glow),
+    };
+    this.arenaCaches.set(arena.id, cache);
+    return cache;
+  }
+
   update(dt) {
     for (const m of this.motes) {
       m.y += m.vy * dt;
@@ -499,24 +778,14 @@ export class ArenaRenderer {
 
   draw(ctx, arena, camX, time) {
     const arenaW = getArenaWidth(arena);
+    const cache = this.getArenaCache(arena);
 
-    // Sky gradient
-    const grad = ctx.createLinearGradient(0, -180, 0, ARENA_HEIGHT);
-    grad.addColorStop(0, arena.skyTop);
-    grad.addColorStop(1, arena.skyBot);
-    ctx.fillStyle = grad;
-    ctx.fillRect(-450, -300, arenaW + 900, ARENA_HEIGHT + 550);
+    // Sky gradient (cached 4px strip stretched across sky)
+    ctx.drawImage(cache.skyCanvas, -450, -300, arenaW + 900, ARENA_HEIGHT + 550);
 
     // Parallax celestial body / portal
     const px = arenaW * 0.5 + (arenaW * 0.5 - camX) * 0.22;
-    ctx.save();
-    const rg = ctx.createRadialGradient(px, 200, 20, px, 200, 300);
-    rg.addColorStop(0, arena.glowColor);
-    rg.addColorStop(1, "transparent");
-    ctx.fillStyle = rg;
-    ctx.beginPath();
-    ctx.arc(px, 200, 300, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.drawImage(cache.glowCanvas, px - 300, -100);
 
     if (arena.id === "moonlight") {
       ctx.fillStyle = "rgba(241, 245, 249, 0.9)";
@@ -533,192 +802,50 @@ export class ArenaRenderer {
       ctx.beginPath();
       ctx.arc(px, 210, 145 - Math.sin(time * 2) * 5, 0, Math.PI * 2);
       ctx.stroke();
-    }
-    ctx.restore();
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-
-    const parallaxOffset = (arenaW * 0.5 - camX) * 0.14;
-
-    if (arena.style === "beach") {
-      // Bright sun & distant ocean horizon
-      ctx.save();
+    } else if (arena.style === "beach") {
       ctx.fillStyle = "rgba(254, 240, 138, 0.92)";
       ctx.beginPath();
       ctx.arc(px, 145, 58, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.fillStyle = "#0369a1";
-      ctx.fillRect(-450, FLOOR_Y - 125, arenaW + 900, 125);
-      const waterTile = this.getTile("beach_floor_water");
-      if (waterTile) {
-        ctx.globalAlpha = 0.72;
-        for (let bx = -240; bx < arenaW + 240; bx += 110) {
-          ctx.drawImage(waterTile, bx + parallaxOffset * 0.5, FLOOR_Y - 115, 110, 115);
-        }
-      }
-      ctx.restore();
-    } else if (arena.style === "jungle") {
-      // Distant misty jungle canopy silhouettes
-      ctx.save();
-      ctx.globalAlpha = 0.34;
-      const canopyImg = this.getTile("jungle_tree_canopy");
-      const palmImg = this.getTile("jungle_palm2");
-      for (let bx = -240; bx < arenaW + 240; bx += 220) {
-        if (canopyImg) ctx.drawImage(canopyImg, bx + parallaxOffset, FLOOR_Y - 310, 220, 270);
-        if (palmImg) ctx.drawImage(palmImg, bx + 110 + parallaxOffset, FLOOR_Y - 250, 120, 230);
-      }
-      ctx.restore();
-
-      // Midground jungle foliage silhouettes
-      ctx.save();
-      ctx.globalAlpha = 0.45;
-      const bushImg = this.getTile("jungle_bush");
-      const fernImg = this.getTile("jungle_fern_big");
-      for (let bx = -120; bx < arenaW + 120; bx += 180) {
-        if (bushImg) ctx.drawImage(bushImg, bx, FLOOR_Y - 96, 130, 96);
-        if (fernImg) ctx.drawImage(fernImg, bx + 85, FLOOR_Y - 90, 110, 90);
-      }
-      ctx.restore();
-    } else {
-      // Distant parallax battlements silhouettes
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      const bgWallImg = this.getTile("wall_battlement");
-      if (bgWallImg) {
-        for (let bx = -220; bx < arenaW + 220; bx += 220) {
-          ctx.drawImage(bgWallImg, bx + parallaxOffset, FLOOR_Y - 300, 220, 180);
-        }
-      }
-      ctx.restore();
-
-      // Main Arena Back Wall (tiled across arena width)
-      const wallPattern = arena.wallPattern || ["wall_solid"];
-      const wallW = 200;
-      const wallH = 185;
-      const wallY = FLOOR_Y - wallH;
-      const wallCols = Math.ceil(arenaW / wallW);
-      for (let i = -1; i <= wallCols; i++) {
-        const idx = ((i % wallPattern.length) + wallPattern.length) % wallPattern.length;
-        const wImg = this.getTile(wallPattern[idx]);
-        const wx = i * wallW;
-        if (wImg) {
-          ctx.drawImage(wImg, wx, wallY, wallW, wallH);
-        } else {
-          ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
-          ctx.fillRect(wx, wallY, wallW - 2, wallH);
-        }
-      }
-
-      // Subtle atmospheric darkening over the back wall so fighters pop clearly
-      ctx.fillStyle = arena.style === "cave" ? "rgba(5, 4, 14, 0.36)" : "rgba(6, 10, 20, 0.28)";
-      ctx.fillRect(-200, wallY, arenaW + 400, wallH);
-
-      if (arena.style === "cave") {
-        // Hanging stalactites along cavern ceiling
-        const s1 = this.getTile("cave_stalactite1");
-        const s2 = this.getTile("cave_stalactite2");
-        for (let sx = -100; sx < arenaW + 100; sx += 190) {
-          if (s1) ctx.drawImage(s1, sx + parallaxOffset * 0.4, wallY - 40, 95, 105);
-          if (s2) ctx.drawImage(s2, sx + 95 + parallaxOffset * 0.4, wallY - 30, 88, 95);
-        }
-      }
     }
 
-    // Arena Props & Decor
-    if (arena.props) {
-      for (const p of arena.props) {
-        if (p.glow) {
-          const pulse = 0.75 + Math.sin(time * 6 + p.x * 0.05) * 0.2;
-          const cx = p.x + p.w * 0.5;
-          const cy = p.y + p.h * 0.4;
-          const r = Math.max(p.w, p.h) * 0.9;
-          const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
-          g.addColorStop(0, p.glow + "55");
-          g.addColorStop(1, "transparent");
-          ctx.save();
-          ctx.globalAlpha = pulse;
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-        const pImg = this.getTile(p.tile);
-        if (pImg) {
-          ctx.drawImage(pImg, p.x, p.y, p.w, p.h);
-        }
+    const parallaxOffset = (arenaW * 0.5 - camX) * 0.14;
+    const bgParallax = arena.style === "beach" ? parallaxOffset * 0.5 : parallaxOffset;
+
+    // Cached parallax backdrop
+    ctx.drawImage(cache.bgCanvas, -cache.ox + bgParallax, cache.bgY);
+
+    // Cached static arena layer (walls, foliage, props, edges, platforms, floor)
+    ctx.drawImage(cache.staticCanvas, -cache.ox, -cache.oy);
+
+    // Cached cave stalactites
+    if (cache.stalactiteCanvas) {
+      ctx.drawImage(cache.stalactiteCanvas, -cache.ox + parallaxOffset * 0.4, FLOOR_Y - 185 - 45);
+    }
+
+    // Animated pulsing prop glows (using pre-rendered glow sprite)
+    if (cache.glowProps.length > 0) {
+      const prevAlpha = ctx.globalAlpha;
+      for (const p of cache.glowProps) {
+        const pulse = 0.75 + Math.sin(time * 6 + p.x * 0.05) * 0.2;
+        const cx = p.x + p.w * 0.5;
+        const cy = p.y + p.h * 0.4;
+        const r = Math.max(p.w, p.h) * 0.9;
+        ctx.globalAlpha = pulse;
+        ctx.drawImage(this.getGlowSprite(p.glow), cx - r, cy - r, r * 2, r * 2);
       }
+      ctx.globalAlpha = prevAlpha;
     }
 
-    // Left & Right Boundary Walls
-    const edgeImg = this.getTile(arena.edgeWall || "wall_palisade");
-    if (edgeImg) {
-      ctx.drawImage(edgeImg, -95, FLOOR_Y - 140, 140, 140);
-      ctx.drawImage(edgeImg, arenaW - 45, FLOOR_Y - 140, 140, 140);
-    }
-
-    // Ambient motes
+    // Ambient motes (batched into a single path)
     ctx.fillStyle = arena.particleColor;
+    ctx.beginPath();
     for (const m of this.motes) {
       if (m.x <= arenaW) {
-        ctx.beginPath();
+        ctx.moveTo(m.x + m.r, m.y);
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
-
-    // Platforms (using per-platform tile or arena.platformTile)
-    for (const p of arena.platforms) {
-      const platImg = this.getTile(p.tile || arena.platformTile || "ledge_stone");
-      const platH = p.h || 56;
-      if (platImg) {
-        if (p.singleSprite || (p.tile && p.tile.startsWith("jungle_"))) {
-          // Single wide detailed sprites (cliff, rope/log/stone bridges, pier, table)
-          ctx.drawImage(platImg, p.x, p.y, p.w, platH);
-        } else {
-          const segW = 92;
-          const count = Math.max(2, Math.round(p.w / segW));
-          const actualSegW = p.w / count;
-          for (let i = 0; i < count; i++) {
-            ctx.drawImage(platImg, p.x + i * actualSegW, p.y, actualSegW + 1, platH);
-          }
-        }
-      } else {
-        ctx.fillStyle = arena.platformColor;
-        ctx.fillRect(p.x, p.y, p.w, 16);
-      }
-      // Crisp top collision ledge highlight
-      ctx.fillStyle = arena.platformTop;
-      ctx.fillRect(p.x, p.y, p.w, 3);
-    }
-
-    // Main Arena Floor (tiled across floor width)
-    const floorTiles = arena.floorTiles || ["floor_stone_cobble"];
-    const tileSize = 112;
-    ctx.fillStyle = arena.floorColor;
-    ctx.fillRect(-450, FLOOR_Y, arenaW + 900, 320);
-
-    for (let row = 0; row < 2; row++) {
-      const fy = FLOOR_Y + row * tileSize;
-      let col = 0;
-      for (let fx = -224; fx < arenaW + 224; fx += tileSize) {
-        const idx = ((col + row * 2) % floorTiles.length + floorTiles.length) % floorTiles.length;
-        const fImg = this.getTile(floorTiles[idx]);
-        if (fImg) {
-          ctx.drawImage(fImg, fx, fy, tileSize, tileSize);
-        }
-        col++;
-      }
-    }
-
-    // Subtle top rim along FLOOR_Y so fighters & shadows read cleanly
-    ctx.fillStyle = arena.floorTop;
-    ctx.globalAlpha = 0.55;
-    ctx.fillRect(-450, FLOOR_Y, arenaW + 900, 3);
-    ctx.globalAlpha = 1;
-
-    ctx.restore();
+    ctx.fill();
   }
 }

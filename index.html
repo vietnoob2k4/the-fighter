@@ -80,6 +80,12 @@
           </button>
         </div>
 
+        <div class="menu-utility-bar">
+          <button id="btn-open-stats" class="btn-small">🏆 Thành Tích &amp; Lịch Sử</button>
+          <button id="btn-open-keys" class="btn-small">⚙️ Phím Bấm &amp; Tay Cầm</button>
+          <span id="gamepad-status-pill" class="gamepad-pill">🎮 Tay cầm: Chưa cắm</span>
+        </div>
+
         <div class="controls-preview">
           <div class="ctrl-card p1">
             <div class="ctrl-title"><span class="ctrl-tag p1">P1</span> PLAYER 1 (TRÁI)</div>
@@ -203,7 +209,7 @@
                 <span class="net-badge">WebSocket</span>
               </div>
               <p class="lobby-desc">Nhập địa chỉ WebSocket Server (VD: wss://your-server.onrender.com/ws hoặc mặc định).</p>
-              <input id="online-ws-url" class="lobby-input" type="text" placeholder="Mặc định: ws://localhost:8123/ws" />
+              <input id="online-ws-url" class="lobby-input" type="text" placeholder="Để trống = dùng server hiện tại (hoặc nhập wss://...)" />
               <button id="btn-online-ws-connect" class="btn-modal primary">Kết Nối Server</button>
               <div id="online-ws-actions" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
                 <button id="btn-online-create" class="btn-modal primary">+ Tạo Phòng Online</button>
@@ -321,6 +327,22 @@
             <div id="arena-pills" class="arena-pills"></div>
           </div>
 
+          <div id="net-ready-bar" class="net-ready-bar hidden">
+            <div class="net-ready-top">
+              <span id="net-ping-select" class="ping-pill">📶 Ping: --ms</span>
+              <span id="net-ready-p1" class="ready-pill">P1: Chưa sẵn sàng</span>
+              <span id="net-ready-p2" class="ready-pill">P2: Chưa sẵn sàng</span>
+              <button id="btn-net-ready" class="btn-small ready-btn">✓ Sẵn sàng</button>
+            </div>
+            <div class="net-chat-row">
+              <div id="net-chat-log" class="net-chat-log"></div>
+              <div class="net-chat-input-wrap">
+                <input id="net-chat-input" class="lobby-input" type="text" placeholder="Chat nhanh..." maxlength="80" />
+                <button id="btn-net-chat-send" class="btn-small">Gửi</button>
+              </div>
+            </div>
+          </div>
+
           <button id="btn-start-fight" class="btn-fight">BẮT ĐẦU CHIẾN ĐẤU! (ENTER)</button>
         </div>
 
@@ -367,6 +389,12 @@
               <div class="energy-fill" id="hud-p1-en"></div>
               <span class="energy-text" id="hud-p1-en-text">⚡ 50</span>
             </div>
+            <div class="skill-ready-row" id="hud-p1-skill-ready">
+              <span class="sk-pill ready">G Chiêu</span>
+              <span class="sk-pill" id="hud-p1-sk1">H Xoáy 35⚡</span>
+              <span class="sk-pill" id="hud-p1-sk2">J Chấn 65⚡</span>
+              <span class="sk-pill buff hidden" id="hud-p1-buff">🔥 BUFF</span>
+            </div>
             <div class="combo-badge hidden" id="hud-p1-combo">0 HITS!</div>
           </div>
 
@@ -374,6 +402,7 @@
           <div class="hud-center">
             <div class="round-badge" id="hud-round">ROUND 1</div>
             <div class="timer-box" id="hud-timer">99</div>
+            <div id="hud-ping" class="ping-pill hidden">📶 --ms</div>
             <div class="hud-actions">
               <button id="btn-mute" class="icon-btn" title="Âm thanh">🔊</button>
               <button id="btn-pause" class="icon-btn" title="Tạm dừng (ESC)">⏸</button>
@@ -394,6 +423,12 @@
             <div class="energy-bar-outer">
               <div class="energy-fill" id="hud-p2-en"></div>
               <span class="energy-text" id="hud-p2-en-text">⚡ 50</span>
+            </div>
+            <div class="skill-ready-row" id="hud-p2-skill-ready">
+              <span class="sk-pill ready">L Chiêu</span>
+              <span class="sk-pill" id="hud-p2-sk1">U Xoáy 35⚡</span>
+              <span class="sk-pill" id="hud-p2-sk2">I Chấn 65⚡</span>
+              <span class="sk-pill buff hidden" id="hud-p2-buff">🔥 BUFF</span>
             </div>
             <div class="combo-badge hidden" id="hud-p2-combo">0 HITS!</div>
           </div>
@@ -437,6 +472,17 @@
         <!-- Center Announcer -->
         <div id="announcer" class="announcer hidden">ROUND 1</div>
 
+        <!-- Training Mode Controls -->
+        <div id="hud-training-bar" class="hud-training-bar hidden">
+          <span>Dummy:</span>
+          <button class="tr-bot-btn active" data-trbot="idle">Đứng yên</button>
+          <button class="tr-bot-btn" data-trbot="block">Tự đỡ</button>
+          <button class="tr-bot-btn" data-trbot="jump">Tự nhảy</button>
+          <button class="tr-bot-btn" data-trbot="fight">Đánh trả</button>
+          <button id="btn-tr-hitbox" class="tr-bot-btn">Hitbox: Tắt</button>
+          <button id="btn-tr-reset" class="tr-bot-btn">↻ Đặt lại vị trí</button>
+        </div>
+
         <!-- Bottom Controls Hint -->
         <div class="hud-footer" id="hud-footer">
           <span>P1: WASD + F(Đánh) G(Chiêu) H(Xoáy 35⚡) J(Địa chấn 65⚡) S(Đỡ) Shift(Lướt)</span>
@@ -460,6 +506,32 @@
         </div>
       </div>
     </section>
+
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="modal hidden">
+      <div class="modal-card wide">
+        <h2>🏆 THÀNH TÍCH &amp; LỊCH SỬ ĐẤU</h2>
+        <div id="stats-summary-grid" class="stats-summary-grid"></div>
+        <div id="stats-history-list" class="stats-history-list"></div>
+        <div class="modal-buttons" style="flex-direction:row;justify-content:center;margin-top:8px;">
+          <button id="btn-reset-stats" class="btn-modal">🗑 Xóa Thống Kê</button>
+          <button id="btn-close-stats" class="btn-modal primary">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keybinds & Gamepad Modal -->
+    <div id="keys-modal" class="modal hidden">
+      <div class="modal-card wide">
+        <h2>⚙️ TÙY CHỈNH PHÍM &amp; TAY CẦM</h2>
+        <p id="keybind-hint">Bấm vào phím muốn đổi rồi nhấn phím mới trên bàn phím. Gamepad (Xbox/PS) tự động nhận!</p>
+        <div id="keybinds-grid" class="keybinds-grid"></div>
+        <div class="modal-buttons" style="flex-direction:row;justify-content:center;margin-top:8px;">
+          <button id="btn-reset-keys" class="btn-modal">↺ Mặc định</button>
+          <button id="btn-close-keys" class="btn-modal primary">Xong</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="src/game.js"></script>

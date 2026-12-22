@@ -146,6 +146,12 @@ export class Fighter {
     this.afterimages = [];
     this.aiTimer = 0;
     this.aiAction = null;
+
+    // Buffs, map hazards & training behavior
+    this.powerBuffTimer = 0;
+    this.speedBuffTimer = 0;
+    this.hazardCooldown = 0;
+    this.trainingBehavior = "idle"; // idle | block | jump | fight
   }
 
   resetForRound(x, facing) {
@@ -168,6 +174,9 @@ export class Fighter {
     this.comboCount = 0;
     this.comboTimer = 0;
     this.afterimages.length = 0;
+    this.powerBuffTimer = 0;
+    this.speedBuffTimer = 0;
+    this.hazardCooldown = 0;
   }
 
   isAttacking() {
@@ -381,6 +390,9 @@ export class Fighter {
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
     if (this.dropThroughTimer > 0) this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
+    if (this.powerBuffTimer > 0) this.powerBuffTimer = Math.max(0, this.powerBuffTimer - dt);
+    if (this.speedBuffTimer > 0) this.speedBuffTimer = Math.max(0, this.speedBuffTimer - dt);
+    if (this.hazardCooldown > 0) this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
 
     if (this.comboTimer > 0) {
       this.comboTimer -= dt;
@@ -407,8 +419,13 @@ export class Fighter {
       if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
     }
 
-    // AI decision making
-    const ctrl = this.isAI ? this.computeAI(dt, opponent) : input;
+    // AI decision making or Training Dummy behavior
+    let ctrl = input;
+    if (this.isAI) {
+      ctrl = this.computeAI(dt, opponent);
+    } else if (trainingMode && this.slot === 2) {
+      ctrl = this.computeTrainingBehavior(dt, opponent);
+    }
 
     // State machine
     if (this.state === "ko" || this.state === "victory") {
@@ -450,7 +467,7 @@ export class Fighter {
             y: this.y - 64,
             vx: this.facing * 680,
             radius: 22,
-            damage: Math.round(92 * this.meta.power),
+            damage: Math.round(92 * this.getPowerMult()),
             color: this.meta.accent,
             life: 1.1,
           });
@@ -509,7 +526,8 @@ export class Fighter {
           vfx.spawnDust(this.x, this.y, moveDir || this.facing, 5);
         }
 
-        this.vx = moveDir * this.meta.speed;
+        const speedMult = this.speedBuffTimer > 0 ? 1.32 : 1;
+        this.vx = moveDir * this.meta.speed * speedMult;
         if (moveDir !== 0) {
           this.facing = moveDir;
           this.state = this.grounded ? "run" : "jump";
@@ -765,6 +783,18 @@ export class Fighter {
       ctx.restore();
     }
 
+    // Power / Speed buff aura
+    if ((this.powerBuffTimer > 0 || this.speedBuffTimer > 0) && this.state !== "ko") {
+      ctx.save();
+      ctx.strokeStyle = this.powerBuffTimer > 0 ? "rgba(249, 115, 22, 0.7)" : "rgba(56, 189, 248, 0.7)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(this.x, this.y - 58 * this.scale, 42 * this.scale, 64 * this.scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Player indicator tag above head
     ctx.save();
     ctx.font = "900 12px Inter, sans-serif";
@@ -786,9 +816,6 @@ export class Fighter {
     ctx.translate(x, y);
     ctx.scale(facing * s, s);
     ctx.globalAlpha = alpha;
-    if (tint) {
-      ctx.filter = "brightness(2.2)";
-    }
     ctx.drawImage(
       this.image,
       frame.x,
@@ -800,6 +827,63 @@ export class Fighter {
       frame.w,
       frame.h
     );
+    if (tint) {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = alpha * 0.65;
+      ctx.drawImage(
+        this.image,
+        frame.x,
+        frame.y,
+        frame.w,
+        frame.h,
+        -frame.anchorX,
+        -frame.anchorY,
+        frame.w,
+        frame.h
+      );
+    }
+    ctx.restore();
+  }
+
+  getPowerMult() {
+    return this.meta.power * (this.powerBuffTimer > 0 ? 1.32 : 1);
+  }
+
+  computeTrainingBehavior(dt, opponent) {
+    if (this.trainingBehavior === "block") {
+      return { block: true };
+    }
+    if (this.trainingBehavior === "jump") {
+      this.aiTimer -= dt;
+      if (this.aiTimer <= 0 && this.grounded) {
+        this.aiTimer = 1.1;
+        return { jumpPressed: true };
+      }
+      return {};
+    }
+    if (this.trainingBehavior === "fight") {
+      return this.computeAI(dt, opponent);
+    }
+    return {};
+  }
+
+  drawDebugBoxes(ctx) {
+    if (this.eliminated) return;
+    const hurt = this.getHurtbox();
+    ctx.save();
+    ctx.strokeStyle = "#22c55e";
+    ctx.fillStyle = "rgba(34, 197, 94, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.fillRect(hurt.x, hurt.y, hurt.w, hurt.h);
+    ctx.strokeRect(hurt.x, hurt.y, hurt.w, hurt.h);
+
+    const atk = this.getActiveAttackBox();
+    if (atk) {
+      ctx.strokeStyle = "#ef4444";
+      ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
+      ctx.fillRect(atk.x, atk.y, atk.w, atk.h);
+      ctx.strokeRect(atk.x, atk.y, atk.w, atk.h);
+    }
     ctx.restore();
   }
 }

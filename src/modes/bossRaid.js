@@ -3,12 +3,16 @@ import { audio } from "../audio.js";
 import { checkHit, updateProjectiles } from "../combat.js";
 import { Fighter } from "../fighter.js";
 import { readPlayerInput } from "../input.js";
+import { resetMapObjects, updateMapObjects } from "../mapObjects.js";
 import { $, arenaRenderer, hideAnnouncer, showAnnouncer, showScreen, state, vfx } from "../state.js";
+import { recordMatchResult } from "../storage.js";
 
 export function startBossRaid() {
   if (!state.bossMeta) return;
   state.bossHeroes = [];
   state.projectiles = [];
+  state.bossElapsed = 0;
+  resetMapObjects();
   vfx.clear();
 
   const regenRate = state.hpRegen ? 25 : 0;
@@ -109,7 +113,7 @@ export function startBossRaid() {
 
   const strip = $("#boss-heroes-strip");
   strip.innerHTML = "";
-  state.bossHeroes.forEach((h, idx) => {
+  state.bossHudCards = state.bossHeroes.map((h, idx) => {
     const card = document.createElement("div");
     card.className = "br-mini-card" + (!h.isAI ? " is-human" : "");
     card.id = `boss-hero-${idx}`;
@@ -124,11 +128,27 @@ export function startBossRaid() {
       </div>
     `;
     strip.appendChild(card);
+    return {
+      card,
+      lives: card.querySelector(`#boss-hero-lives-${idx}`),
+      hp: card.querySelector(`#boss-hero-hp-${idx}`),
+      dmg: card.querySelector(`#boss-hero-dmg-${idx}`),
+      lastDead: false,
+      lastPct: 100,
+      lastLives: h.lives,
+      lastDmg: 0,
+    };
   });
+  state.bossHudHpFill = $("#boss-hp-fill");
+  state.bossHudHpText = $("#boss-hp-text");
+  state.bossHudTimer = $("#boss-timer");
+  state.bossLastHp = -1;
+  state.bossLastTimer = "";
 
   showScreen("battle");
   showAnnouncer("BOSS: MAHORAGA!");
   audio.roundStart();
+  audio.startBGM("boss");
 }
 
 export function updateBossRaid(dt, updateCamera) {
@@ -158,6 +178,7 @@ export function updateBossRaid(dt, updateCamera) {
     }
     for (const f of all) f.update(dt, {}, all, arena, vfx, state.projectiles, false);
   } else if (state.roundPhase === "fight") {
+    state.bossElapsed += dt;
     if (state.maxTime > 0) state.timer = Math.max(0, state.timer - dt);
 
     if (!boss.enraged && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5) {
@@ -209,6 +230,7 @@ export function updateBossRaid(dt, updateCamera) {
     }
 
     updateProjectiles(dt, arena, (proj) => (proj.owner.team === 1 ? [boss] : heroes));
+    updateMapObjects(dt, arena, all);
 
     if (boss.hp <= 0) {
       finishBossRaid(true);
@@ -224,20 +246,44 @@ export function updateBossRaid(dt, updateCamera) {
 function updateBossHUD() {
   const boss = state.bossEntity;
   if (!boss) return;
-  const bpct = Math.max(0, (boss.hp / boss.maxHp) * 100);
-  $("#boss-hp-fill").style.width = `${bpct}%`;
-  $("#boss-hp-text").textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
-  $("#boss-timer").textContent = state.maxTime === 0 ? "∞" : Math.ceil(state.timer);
+  const bossHpCeil = Math.ceil(boss.hp);
+  if (state.bossLastHp !== bossHpCeil) {
+    state.bossLastHp = bossHpCeil;
+    const bpct = Math.max(0, (boss.hp / boss.maxHp) * 100);
+    state.bossHudHpFill.style.width = `${bpct.toFixed(2)}%`;
+    state.bossHudHpText.textContent = `${bossHpCeil} / ${boss.maxHp}`;
+  }
+  const timerStr = state.maxTime === 0 ? "∞" : String(Math.ceil(state.timer));
+  if (state.bossLastTimer !== timerStr) {
+    state.bossLastTimer = timerStr;
+    state.bossHudTimer.textContent = timerStr;
+  }
 
-  state.bossHeroes.forEach((h, idx) => {
-    const card = $(`#boss-hero-${idx}`);
-    if (!card) return;
-    card.classList.toggle("dead", h.eliminated);
+  const cards = state.bossHudCards || [];
+  for (let idx = 0; idx < state.bossHeroes.length; idx++) {
+    const h = state.bossHeroes[idx];
+    const c = cards[idx];
+    if (!c) continue;
+    if (c.lastDead !== h.eliminated) {
+      c.lastDead = h.eliminated;
+      c.card.classList.toggle("dead", h.eliminated);
+    }
     const pct = Math.max(0, Math.round((h.hp / h.maxHp) * 100));
-    $(`#boss-hero-hp-${idx}`).style.width = `${pct}%`;
-    $(`#boss-hero-lives-${idx}`).textContent = h.eliminated ? "LOẠI" : `❤️${h.lives}`;
-    $(`#boss-hero-dmg-${idx}`).textContent = `⚔️ ${Math.round(h.damageDealt)} DMG`;
-  });
+    if (c.lastPct !== pct) {
+      c.lastPct = pct;
+      c.hp.style.width = `${pct}%`;
+    }
+    if (c.lastLives !== h.lives || h.eliminated !== c.lastDeadLives) {
+      c.lastLives = h.lives;
+      c.lastDeadLives = h.eliminated;
+      c.lives.textContent = h.eliminated ? "LOẠI" : `❤️${h.lives}`;
+    }
+    const dmgRound = Math.round(h.damageDealt);
+    if (c.lastDmg !== dmgRound) {
+      c.lastDmg = dmgRound;
+      c.dmg.textContent = `⚔️ ${dmgRound} DMG`;
+    }
+  }
 }
 
 function finishBossRaid(heroesWon) {
@@ -245,6 +291,14 @@ function finishBossRaid(heroesWon) {
   state.matchOver = true;
   state.roundPhase = "over";
   hideAnnouncer();
+  audio.stopBGM();
+  recordMatchResult({
+    mode: "boss",
+    winnerName: heroesWon ? `Hạ Mahoraga (${state.bossElapsed.toFixed(1)}s)` : "Boss Mahoraga",
+    fighterId: heroesWon && state.bossHeroes[0] ? state.bossHeroes[0].meta.id : null,
+    isHumanWin: heroesWon,
+    bossTime: heroesWon ? state.bossElapsed : null,
+  });
 
   if (heroesWon) {
     boss.eliminated = false;

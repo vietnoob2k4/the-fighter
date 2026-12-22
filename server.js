@@ -212,6 +212,12 @@ function handleWsMessage(client, msg) {
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
 
+  if (urlPath === "/healthz") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
+    return;
+  }
+
   if (urlPath === "/api/info") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(

@@ -4,6 +4,8 @@ import { checkHit, separateFighters, updateProjectiles } from "./combat.js";
 import { Fighter } from "./fighter.js";
 import { keysPressed, readNetClientInput, readPlayerInput, setupInput } from "./input.js";
 import { openLobby, serializeFighter, setupLobbyUI } from "./lobby.js";
+import { drawBattleRadar, drawMapObjects, resetMapObjects, updateMapObjects } from "./mapObjects.js";
+import { setupModals } from "./modals.js";
 import { startBattleRoyale, updateBattleRoyale } from "./modes/battleRoyale.js";
 import { startBossRaid, updateBossRaid } from "./modes/bossRaid.js";
 import {
@@ -25,6 +27,7 @@ import {
   state,
   vfx,
 } from "./state.js";
+import { recordMatchResult } from "./storage.js";
 
 const MODE_CONFIG = {
   pvp: { title: "CHỌN CHIẾN BINH — 2P LOCAL PVP", p2Tag: "PLAYER 2", aiDiff: false, br: false, boss: false },
@@ -185,6 +188,7 @@ function setupUI() {
 
   $("#btn-to-select").addEventListener("click", () => {
     audio.click();
+    audio.stopBGM();
     $("#battle-modal").classList.add("hidden");
     if (isNetMode()) {
       net.send({ type: "to_select" });
@@ -196,10 +200,38 @@ function setupUI() {
 
   $("#btn-to-menu").addEventListener("click", () => {
     audio.click();
+    audio.stopBGM();
     net.disconnect();
     $("#battle-modal").classList.add("hidden");
     showScreen("menu");
   });
+
+  // Training mode controls
+  bindSingleActiveGroup(".tr-bot-btn[data-trbot]", (btn) => {
+    state.trainingBotMode = btn.dataset.trbot;
+    if (state.p2) state.p2.trainingBehavior = state.trainingBotMode;
+  });
+
+  $("#btn-tr-hitbox")?.addEventListener("click", () => {
+    audio.click();
+    state.showHitboxes = !state.showHitboxes;
+    $("#btn-tr-hitbox").classList.toggle("active", state.showHitboxes);
+    $("#btn-tr-hitbox").textContent = `Hitbox: ${state.showHitboxes ? "Bật" : "Tắt"}`;
+  });
+
+  $("#btn-tr-reset")?.addEventListener("click", () => {
+    audio.click();
+    if (state.p1 && state.p2) {
+      const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
+      state.p1.resetForRound(arenaW * 0.5 - 300, 1);
+      state.p2.resetForRound(arenaW * 0.5 + 300, -1);
+      state.p2.trainingBehavior = state.trainingBotMode;
+      state.projectiles = [];
+      vfx.clear();
+    }
+  });
+
+  setupModals();
 
   setupLobbyUI({
     onStartMatch: startMatch,
@@ -233,9 +265,13 @@ function startMatch() {
   $("#hud-1v1").classList.toggle("hidden", isBR || isBoss);
   $("#hud-br").classList.toggle("hidden", !isBR);
   $("#hud-boss").classList.toggle("hidden", !isBoss);
+  $("#hud-training-bar").classList.toggle("hidden", state.mode !== "training");
+  $("#hud-ping").classList.toggle("hidden", !isNetMode());
 
   if (isBR) return startBattleRoyale();
   if (isBoss) return startBossRaid();
+
+  resetMapObjects();
 
   const f1 = state.roster[state.p1Idx];
   const f2 = state.roster[state.p2Idx];
@@ -284,13 +320,16 @@ function startMatch() {
 
   showScreen("battle");
   startRound();
+  audio.startBGM(ARENAS[state.arenaIdx].id);
 }
 
 function startRound() {
   const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
   state.p1.resetForRound(arenaW * 0.5 - 300, 1);
   state.p2.resetForRound(arenaW * 0.5 + 300, -1);
+  state.p2.trainingBehavior = state.trainingBotMode;
   state.projectiles = [];
+  resetMapObjects();
   vfx.clear();
   state.timer = state.maxTime > 0 ? state.maxTime : 0;
   state.roundPhase = "intro";
@@ -348,6 +387,7 @@ function endRound(winnerSlot, reason = "K.O.!") {
 function finishMatch(winnerSlot) {
   state.matchOver = true;
   state.roundPhase = "over";
+  audio.stopBGM();
   const winnerName =
     winnerSlot === 1
       ? `PLAYER 1 (${state.p1.meta.name})`
@@ -355,36 +395,129 @@ function finishMatch(winnerSlot) {
       ? `${state.mode === "ai" ? "AI" : "PLAYER 2"} (${state.p2.meta.name})`
       : "HÒA!";
 
+  if (state.mode !== "training" && winnerSlot) {
+    const winFighter = winnerSlot === 1 ? state.p1 : state.p2;
+    const isHumanWin = winnerSlot === 1 || (winnerSlot === 2 && state.mode !== "ai");
+    recordMatchResult({
+      mode: state.mode,
+      winnerName: winFighter.meta.name,
+      fighterId: winFighter.meta.id,
+      isHumanWin: state.mode === "ai" ? winnerSlot === 1 : isHumanWin,
+    });
+  }
+
   $("#modal-title").textContent = winnerSlot ? `${winnerName} CHIẾN THẮNG!` : "TRẬN ĐẤU HÒA!";
   $("#modal-sub").textContent = `Tỷ số: ${state.p1Wins} - ${state.p2Wins}`;
   $("#btn-resume").classList.add("hidden");
   $("#battle-modal").classList.remove("hidden");
 }
 
+const NET_TICK_INTERVAL = 1 / 30;
+let netStateTimer = 0;
+let netInputTimer = 0;
+let lastNetPhase = "";
+let lastNetInputJson = "";
+
+let hudCache = null;
+const hudLast = {
+  p1Hp: "", p1Max: 0, p1En: "", p1Combo: -1,
+  p2Hp: "", p2Max: 0, p2En: "", p2Combo: -1,
+  timer: "",
+};
+
+function getHudCache() {
+  if (hudCache) return hudCache;
+  hudCache = {
+    1: {
+      hp: $("#hud-p1-hp"),
+      trail: $("#hud-p1-trail"),
+      hpText: $("#hud-p1-hp-text"),
+      en: $("#hud-p1-en"),
+      enText: $("#hud-p1-en-text"),
+      combo: $("#hud-p1-combo"),
+      sk1: $("#hud-p1-sk1"),
+      sk2: $("#hud-p1-sk2"),
+      buff: $("#hud-p1-buff"),
+    },
+    2: {
+      hp: $("#hud-p2-hp"),
+      trail: $("#hud-p2-trail"),
+      hpText: $("#hud-p2-hp-text"),
+      en: $("#hud-p2-en"),
+      enText: $("#hud-p2-en-text"),
+      combo: $("#hud-p2-combo"),
+      sk1: $("#hud-p2-sk1"),
+      sk2: $("#hud-p2-sk2"),
+      buff: $("#hud-p2-buff"),
+    },
+    timer: $("#hud-timer"),
+    announcer: $("#announcer"),
+  };
+  return hudCache;
+}
+
 function updateHUD() {
-  const syncPlayer = (slot, f) => {
-    const hpPct = Math.max(0, (f.hp / f.maxHp) * 100);
-    $(`#hud-p${slot}-hp`).style.width = `${hpPct}%`;
-    $(`#hud-p${slot}-trail`).style.width = `${hpPct}%`;
-    $(`#hud-p${slot}-hp-text`).textContent = `${Math.ceil(f.hp)} / ${f.maxHp}`;
+  const hud = getHudCache();
+  const syncPlayer = (slot, f, key) => {
+    const els = hud[slot];
+    const hpCeil = Math.ceil(f.hp);
+    const hpKey = `${hpCeil}/${f.maxHp}`;
+    if (hudLast[key + "Hp"] !== hpKey) {
+      hudLast[key + "Hp"] = hpKey;
+      const hpPct = `${Math.max(0, (f.hp / f.maxHp) * 100).toFixed(2)}%`;
+      els.hp.style.width = hpPct;
+      els.trail.style.width = hpPct;
+      els.hpText.textContent = `${hpCeil} / ${f.maxHp}`;
+    }
 
-    const enPct = Math.max(0, (f.energy / f.maxEnergy) * 100);
-    $(`#hud-p${slot}-en`).style.width = `${enPct}%`;
-    $(`#hud-p${slot}-en-text`).textContent = `⚡ ${Math.floor(f.energy)}`;
+    const enFloor = Math.floor(f.energy);
+    const enKey = `${enFloor}/${f.maxEnergy}`;
+    if (hudLast[key + "En"] !== enKey) {
+      hudLast[key + "En"] = enKey;
+      els.en.style.width = `${Math.max(0, (f.energy / f.maxEnergy) * 100).toFixed(2)}%`;
+      els.enText.textContent = `⚡ ${enFloor}`;
+      els.sk1.classList.toggle("ready", enFloor >= 35);
+      els.sk2.classList.toggle("ready", enFloor >= 65);
+    }
 
-    const comboEl = $(`#hud-p${slot}-combo`);
-    if (f.comboCount >= 2) {
-      comboEl.textContent = `${f.comboCount} HITS!`;
-      comboEl.classList.remove("hidden");
-    } else {
-      comboEl.classList.add("hidden");
+    const hasBuff = f.powerBuffTimer > 0 || f.speedBuffTimer > 0;
+    if (hudLast[key + "Buff"] !== hasBuff) {
+      hudLast[key + "Buff"] = hasBuff;
+      els.buff.classList.toggle("hidden", !hasBuff);
+      if (hasBuff) {
+        els.buff.textContent = f.powerBuffTimer > 0 ? "🔥 +DMG" : "💨 +SPD";
+      }
+    }
+
+    if (hudLast[key + "Combo"] !== f.comboCount) {
+      hudLast[key + "Combo"] = f.comboCount;
+      if (f.comboCount >= 2) {
+        els.combo.textContent = `${f.comboCount} HITS!`;
+        els.combo.classList.remove("hidden");
+      } else {
+        els.combo.classList.add("hidden");
+      }
     }
   };
 
-  syncPlayer(1, state.p1);
-  syncPlayer(2, state.p2);
-  $("#hud-timer").textContent =
-    state.mode === "training" || state.maxTime === 0 ? "∞" : Math.ceil(state.timer);
+  syncPlayer(1, state.p1, "p1");
+  syncPlayer(2, state.p2, "p2");
+  const timerStr =
+    state.mode === "training" || state.maxTime === 0 ? "∞" : String(Math.ceil(state.timer));
+  if (hudLast.timer !== timerStr) {
+    hudLast.timer = timerStr;
+    hud.timer.textContent = timerStr;
+  }
+}
+
+function predictNetFighter(f, dt) {
+  if (!f || f.state === "ko") return;
+  f.animTime += dt;
+  f.stateTime += dt;
+  f.x += f.vx * dt;
+  if (!f.grounded || f.vy !== 0) {
+    f.y = Math.min(FLOOR_Y, f.y + f.vy * dt);
+  }
 }
 
 function updateBattle(dt) {
@@ -395,7 +528,16 @@ function updateBattle(dt) {
   if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 38);
 
   if (isNetMode() && net.role === "client") {
-    net.send({ type: "input", input: readNetClientInput() });
+    const inp = readNetClientInput();
+    const inpJson = JSON.stringify(inp);
+    netInputTimer += dt;
+    if (inpJson !== lastNetInputJson || netInputTimer >= NET_TICK_INTERVAL) {
+      lastNetInputJson = inpJson;
+      netInputTimer = 0;
+      net.send({ type: "input", input: inp });
+    }
+    predictNetFighter(state.p1, dt);
+    predictNetFighter(state.p2, dt);
     updateCamera(dt);
     updateHUD();
     return;
@@ -437,6 +579,7 @@ function updateBattle(dt) {
     checkHit(p1, p2, dt);
     checkHit(p2, p1, dt);
     updateProjectiles(dt, arena, (proj) => [proj.owner === p1 ? p2 : p1]);
+    updateMapObjects(dt, arena, [p1, p2]);
 
     if (state.mode !== "training") {
       if (state.maxTime > 0) state.timer = Math.max(0, state.timer - dt);
@@ -464,26 +607,33 @@ function updateBattle(dt) {
   }
 
   if (isNetMode() && net.role === "host") {
-    const annEl = $("#announcer");
-    net.send({
-      type: "state",
-      p1: serializeFighter(p1),
-      p2: serializeFighter(p2),
-      timer: state.timer,
-      round: state.round,
-      p1Wins: state.p1Wins,
-      p2Wins: state.p2Wins,
-      roundPhase: state.roundPhase,
-      announcer: annEl.classList.contains("hidden") ? null : annEl.textContent,
-      winnerSlot: state.p1Wins >= 2 ? 1 : state.p2Wins >= 2 ? 2 : 0,
-      projectiles: state.projectiles.map((pr) => ({
-        x: Math.round(pr.x),
-        y: Math.round(pr.y),
-        radius: pr.radius,
-        color: pr.color,
-        ownerSlot: pr.owner === p1 ? 1 : 2,
-      })),
-    });
+    const annEl = getHudCache().announcer;
+    const annText = annEl.classList.contains("hidden") ? null : annEl.textContent;
+    const phaseSig = `${state.roundPhase}:${annText || ""}:${state.p1Wins}:${state.p2Wins}`;
+    netStateTimer += dt;
+    if (netStateTimer >= NET_TICK_INTERVAL || phaseSig !== lastNetPhase) {
+      netStateTimer = 0;
+      lastNetPhase = phaseSig;
+      net.send({
+        type: "state",
+        p1: serializeFighter(p1),
+        p2: serializeFighter(p2),
+        timer: state.timer,
+        round: state.round,
+        p1Wins: state.p1Wins,
+        p2Wins: state.p2Wins,
+        roundPhase: state.roundPhase,
+        announcer: annText,
+        winnerSlot: state.p1Wins >= 2 ? 1 : state.p2Wins >= 2 ? 2 : 0,
+        projectiles: state.projectiles.map((pr) => ({
+          x: Math.round(pr.x),
+          y: Math.round(pr.y),
+          radius: pr.radius,
+          color: pr.color,
+          ownerSlot: pr.owner === p1 ? 1 : 2,
+        })),
+      });
+    }
   }
 
   updateCamera(dt);
@@ -542,34 +692,48 @@ function renderBattle() {
   ctx.translate(-state.camX, -state.camY);
 
   arenaRenderer.draw(ctx, arena, state.camX, state.totalTime);
+  drawMapObjects(ctx, arena, state.totalTime);
 
-  if (state.mode === "br") {
-    for (const f of state.brFighters) f.draw(ctx);
-  } else if (state.mode === "boss" && state.bossEntity) {
-    for (const h of state.bossHeroes) h.draw(ctx);
-    state.bossEntity.draw(ctx);
-  } else {
-    state.p1.draw(ctx);
-    state.p2.draw(ctx);
+  const activeFighters =
+    state.mode === "br"
+      ? state.brFighters
+      : state.mode === "boss" && state.bossEntity
+      ? [...state.bossHeroes, state.bossEntity]
+      : [state.p1, state.p2];
+
+  for (const f of activeFighters) {
+    f.draw(ctx);
+    if (state.mode === "training" && state.showHitboxes) {
+      f.drawDebugBoxes(ctx);
+    }
   }
 
-  for (const proj of state.projectiles) {
-    ctx.save();
-    ctx.fillStyle = proj.color;
-    ctx.shadowColor = proj.color;
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  if (state.projectiles.length > 0) {
+    const prevAlpha = ctx.globalAlpha;
+    for (const proj of state.projectiles) {
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = proj.color;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = prevAlpha;
   }
 
   vfx.draw(ctx);
   ctx.restore();
+
+  drawBattleRadar(ctx, cv.width, cv.height, arena, activeFighters);
 }
 
 let lastTime = performance.now();

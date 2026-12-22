@@ -1,11 +1,56 @@
 import { audio } from "./audio.js";
 import { isNetMode, net, state } from "./state.js";
+import { DEFAULT_KEYBINDS, loadKeybinds, saveKeybinds } from "./storage.js";
 
 export const keysDown = new Set();
 export const keysPressed = new Set();
+export let keybinds = loadKeybinds();
+
+let rebindHandler = null;
+const prevPadState = { 0: [], 1: [] };
+
+export function setRebindListener(fn) {
+  rebindHandler = fn;
+}
+
+export function updateKeybind(slot, action, code) {
+  keybinds[slot][action] = code;
+  saveKeybinds(keybinds);
+}
+
+export function resetAllKeybinds() {
+  keybinds = structuredClone(DEFAULT_KEYBINDS);
+  saveKeybinds(keybinds);
+  return keybinds;
+}
+
+export function formatKeyCode(code) {
+  if (!code) return "?";
+  return code
+    .replace(/^Key/, "")
+    .replace(/^Digit/, "")
+    .replace("ArrowLeft", "←")
+    .replace("ArrowRight", "→")
+    .replace("ArrowUp", "↑")
+    .replace("ArrowDown", "↓")
+    .replace("ShiftLeft", "L.Shift")
+    .replace("ShiftRight", "R.Shift")
+    .replace("Slash", "/");
+}
 
 export function setupInput({ onTogglePause, onStartMatch }) {
   window.addEventListener("keydown", (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    if (rebindHandler) {
+      e.preventDefault();
+      const cb = rebindHandler;
+      rebindHandler = null;
+      cb(e.code);
+      return;
+    }
+
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
@@ -30,46 +75,101 @@ export function setupInput({ onTogglePause, onStartMatch }) {
   });
 }
 
-export function readNetClientInput() {
+function readGamepad(slot) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const pad = pads[slot - 1];
+  if (!pad || !pad.connected) return null;
+
+  const btns = pad.buttons || [];
+  const prev = prevPadState[slot - 1] || [];
+  const down = (i) => Boolean(btns[i] && btns[i].pressed);
+  const pressed = (i) => down(i) && !prev[i];
+
+  const axX = pad.axes?.[0] || 0;
+  const axY = pad.axes?.[1] || 0;
+  const upNow = down(12) || axY < -0.55;
+  const prevUp = prev._up || false;
+
+  const out = {
+    left: down(14) || axX < -0.35,
+    right: down(15) || axX > 0.35,
+    jumpPressed: (upNow && !prevUp) || pressed(0),
+    down: down(13) || axY > 0.55,
+    block: down(13) || axY > 0.55 || down(6),
+    dash: pressed(5) || pressed(1),
+    melee: pressed(2),
+    attack: pressed(3),
+    skill1: pressed(4),
+    skill2: pressed(7),
+  };
+
+  const snap = btns.map((b) => Boolean(b?.pressed));
+  snap._up = upNow;
+  prevPadState[slot - 1] = snap;
+  return out;
+}
+
+function mergeInput(kb, gp) {
+  if (!gp) return kb;
   return {
-    left: keysDown.has("KeyA") || keysDown.has("ArrowLeft"),
-    right: keysDown.has("KeyD") || keysDown.has("ArrowRight"),
-    jumpPressed: keysPressed.has("KeyW") || keysPressed.has("ArrowUp"),
-    down: keysDown.has("KeyS") || keysDown.has("ArrowDown"),
-    block: keysDown.has("KeyS") || keysDown.has("ArrowDown"),
-    dash: keysPressed.has("ShiftLeft") || keysPressed.has("ShiftRight") || keysPressed.has("Slash"),
-    melee: keysPressed.has("KeyF") || keysPressed.has("KeyK") || keysPressed.has("Numpad1"),
-    attack: keysPressed.has("KeyG") || keysPressed.has("KeyL") || keysPressed.has("Numpad2"),
-    skill1: keysPressed.has("KeyH") || keysPressed.has("KeyU") || keysPressed.has("Numpad3"),
-    skill2: keysPressed.has("KeyJ") || keysPressed.has("KeyI") || keysPressed.has("Numpad4"),
+    left: kb.left || gp.left,
+    right: kb.right || gp.right,
+    jumpPressed: kb.jumpPressed || gp.jumpPressed,
+    down: kb.down || gp.down,
+    block: kb.block || gp.block,
+    dash: kb.dash || gp.dash,
+    melee: kb.melee || gp.melee,
+    attack: kb.attack || gp.attack,
+    skill1: kb.skill1 || gp.skill1,
+    skill2: kb.skill2 || gp.skill2,
   };
 }
 
-export function readPlayerInput(slot) {
-  if (slot === 1) {
-    return {
-      left: keysDown.has("KeyA"),
-      right: keysDown.has("KeyD"),
-      jumpPressed: keysPressed.has("KeyW"),
-      down: keysDown.has("KeyS"),
-      block: keysDown.has("KeyS"),
-      dash: keysPressed.has("ShiftLeft"),
-      melee: keysPressed.has("KeyF"),
-      attack: keysPressed.has("KeyG"),
-      skill1: keysPressed.has("KeyH"),
-      skill2: keysPressed.has("KeyJ"),
-    };
-  }
-  return {
-    left: keysDown.has("ArrowLeft"),
-    right: keysDown.has("ArrowRight"),
-    jumpPressed: keysPressed.has("ArrowUp"),
-    down: keysDown.has("ArrowDown"),
-    block: keysDown.has("ArrowDown"),
-    dash: keysPressed.has("ShiftRight") || keysPressed.has("Slash"),
-    melee: keysPressed.has("KeyK") || keysPressed.has("Numpad1"),
-    attack: keysPressed.has("KeyL") || keysPressed.has("Numpad2"),
-    skill1: keysPressed.has("KeyU") || keysPressed.has("Numpad3"),
-    skill2: keysPressed.has("KeyI") || keysPressed.has("Numpad4"),
+export function readNetClientInput() {
+  const b1 = keybinds[1];
+  const b2 = keybinds[2];
+  const kb = {
+    left: keysDown.has(b1.left) || keysDown.has(b2.left),
+    right: keysDown.has(b1.right) || keysDown.has(b2.right),
+    jumpPressed: keysPressed.has(b1.jump) || keysPressed.has(b2.jump),
+    down: keysDown.has(b1.block) || keysDown.has(b2.block),
+    block: keysDown.has(b1.block) || keysDown.has(b2.block),
+    dash: keysPressed.has(b1.dash) || keysPressed.has(b2.dash) || keysPressed.has("ShiftRight"),
+    melee: keysPressed.has(b1.melee) || keysPressed.has(b2.melee) || keysPressed.has("Numpad1"),
+    attack: keysPressed.has(b1.attack) || keysPressed.has(b2.attack) || keysPressed.has("Numpad2"),
+    skill1: keysPressed.has(b1.skill1) || keysPressed.has(b2.skill1) || keysPressed.has("Numpad3"),
+    skill2: keysPressed.has(b1.skill2) || keysPressed.has(b2.skill2) || keysPressed.has("Numpad4"),
   };
+  return mergeInput(kb, readGamepad(1));
+}
+
+export function readPlayerInput(slot) {
+  const b = keybinds[slot];
+  const kb =
+    slot === 1
+      ? {
+          left: keysDown.has(b.left),
+          right: keysDown.has(b.right),
+          jumpPressed: keysPressed.has(b.jump),
+          down: keysDown.has(b.block),
+          block: keysDown.has(b.block),
+          dash: keysPressed.has(b.dash),
+          melee: keysPressed.has(b.melee),
+          attack: keysPressed.has(b.attack),
+          skill1: keysPressed.has(b.skill1),
+          skill2: keysPressed.has(b.skill2),
+        }
+      : {
+          left: keysDown.has(b.left),
+          right: keysDown.has(b.right),
+          jumpPressed: keysPressed.has(b.jump),
+          down: keysDown.has(b.block),
+          block: keysDown.has(b.block),
+          dash: keysPressed.has(b.dash) || keysPressed.has("ShiftRight"),
+          melee: keysPressed.has(b.melee) || keysPressed.has("Numpad1"),
+          attack: keysPressed.has(b.attack) || keysPressed.has("Numpad2"),
+          skill1: keysPressed.has(b.skill1) || keysPressed.has("Numpad3"),
+          skill2: keysPressed.has(b.skill2) || keysPressed.has("Numpad4"),
+        };
+  return mergeInput(kb, readGamepad(slot));
 }

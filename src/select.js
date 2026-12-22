@@ -17,13 +17,20 @@ export function enterSelectScreen() {
   $("#btn-start-fight").disabled = isClient;
   $("#btn-random").classList.toggle("hidden", netMode);
   $(".pick-toggle").classList.toggle("hidden", netMode);
+  $("#net-ready-bar").classList.toggle("hidden", !netMode);
 
   if (netMode) {
+    state.readyP1 = false;
+    state.readyP2 = false;
+    $("#net-chat-log").innerHTML = "";
+    $("#btn-net-ready").classList.remove("active");
+    $("#btn-net-ready").textContent = "✓ Sẵn sàng";
+    syncReadyUI();
     setPickTarget(net.role === "host" ? 1 : 2);
     $("#pick-hint").innerHTML =
       net.role === "host"
         ? "Bạn là <strong>PLAYER 1 (Host)</strong> — Chọn nhân vật & đấu trường rồi bấm Bắt đầu!"
-        : "Bạn là <strong>PLAYER 2 (Client)</strong> — Chọn nhân vật của bạn và chờ Host bắt đầu!";
+        : "Bạn là <strong>PLAYER 2 (Client)</strong> — Chọn nhân vật, bấm Sẵn sàng và chờ Host bắt đầu!";
   } else {
     setPickTarget(1);
     $("#pick-hint").innerHTML =
@@ -33,6 +40,25 @@ export function enterSelectScreen() {
   showScreen("select");
   updateRosterSelectionUI();
   renderSelectPreviews();
+}
+
+export function syncReadyUI() {
+  const r1 = $("#net-ready-p1");
+  const r2 = $("#net-ready-p2");
+  if (!r1 || !r2) return;
+  r1.textContent = state.readyP1 ? "P1: ✓ Sẵn sàng" : "P1: Chưa sẵn sàng";
+  r1.classList.toggle("ok", state.readyP1);
+  r2.textContent = state.readyP2 ? "P2: ✓ Sẵn sàng" : "P2: Chưa sẵn sàng";
+  r2.classList.toggle("ok", state.readyP2);
+}
+
+export function appendNetChat(sender, text) {
+  const log = $("#net-chat-log");
+  if (!log) return;
+  const row = document.createElement("div");
+  row.innerHTML = `<strong>${sender}:</strong> ${text.replace(/[<>&]/g, "")}`;
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
 }
 
 export async function loadRoster() {

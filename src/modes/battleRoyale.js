@@ -3,11 +3,14 @@ import { audio } from "../audio.js";
 import { checkHit, separateFighters, updateProjectiles } from "../combat.js";
 import { Fighter } from "../fighter.js";
 import { readPlayerInput } from "../input.js";
+import { resetMapObjects, updateMapObjects } from "../mapObjects.js";
 import { $, arenaRenderer, hideAnnouncer, showAnnouncer, showScreen, state, vfx } from "../state.js";
+import { recordMatchResult } from "../storage.js";
 
 export function startBattleRoyale() {
   state.brFighters = [];
   state.projectiles = [];
+  resetMapObjects();
   vfx.clear();
 
   const total = state.brCount;
@@ -76,7 +79,7 @@ export function startBattleRoyale() {
 
   const strip = $("#br-roster-strip");
   strip.innerHTML = "";
-  state.brFighters.forEach((f, idx) => {
+  state.brHudCards = state.brFighters.map((f, idx) => {
     const card = document.createElement("div");
     card.className = "br-mini-card" + (!f.isAI ? " is-human" : "");
     card.id = `br-card-${idx}`;
@@ -92,11 +95,27 @@ export function startBattleRoyale() {
       </div>
     `;
     strip.appendChild(card);
+    return {
+      card,
+      status: card.querySelector(`#br-card-status-${idx}`),
+      hp: card.querySelector(`#br-card-hp-${idx}`),
+      k: card.querySelector(`#br-card-k-${idx}`),
+      d: card.querySelector(`#br-card-d-${idx}`),
+      lastPct: 100,
+      lastDead: false,
+      lastK: 0,
+      lastD: 0,
+    };
   });
+  state.brHudAliveEl = $("#br-alive-badge");
+  state.brHudTimerEl = $("#br-timer");
+  state.brLastAlive = -1;
+  state.brLastTimer = "";
 
   showScreen("battle");
   showAnnouncer(state.brSubMode === "one-life" ? "SINH TỒN!" : "BATTLE ROYALE!");
   audio.roundStart();
+  audio.startBGM(ARENAS[state.arenaIdx].id);
 }
 
 export function updateBattleRoyale(dt, updateCamera) {
@@ -167,6 +186,7 @@ export function updateBattleRoyale(dt, updateCamera) {
     }
 
     updateProjectiles(dt, arena, () => fighters);
+    updateMapObjects(dt, arena, fighters);
 
     if (state.brSubMode === "one-life" && fighters.filter((f) => !f.eliminated).length <= 1) {
       finishBattleRoyale();
@@ -182,26 +202,49 @@ export function updateBattleRoyale(dt, updateCamera) {
 function updateBattleRoyaleHUD() {
   const fighters = state.brFighters;
   const aliveCount = fighters.filter((f) => !f.eliminated).length;
-  $("#br-alive-badge").textContent = `Còn sống: ${aliveCount}/${fighters.length}`;
-  $("#br-timer").textContent =
-    state.maxTime === 0 && state.brSubMode === "one-life" ? "∞" : Math.ceil(state.timer);
+  if (state.brLastAlive !== aliveCount && state.brHudAliveEl) {
+    state.brLastAlive = aliveCount;
+    state.brHudAliveEl.textContent = `Còn sống: ${aliveCount}/${fighters.length}`;
+  }
+  const timerStr =
+    state.maxTime === 0 && state.brSubMode === "one-life" ? "∞" : String(Math.ceil(state.timer));
+  if (state.brLastTimer !== timerStr && state.brHudTimerEl) {
+    state.brLastTimer = timerStr;
+    state.brHudTimerEl.textContent = timerStr;
+  }
 
-  fighters.forEach((f, idx) => {
-    const card = $(`#br-card-${idx}`);
-    if (!card) return;
-    card.classList.toggle("dead", f.eliminated);
+  const cards = state.brHudCards || [];
+  for (let idx = 0; idx < fighters.length; idx++) {
+    const f = fighters[idx];
+    const c = cards[idx];
+    if (!c) continue;
+    if (c.lastDead !== f.eliminated) {
+      c.lastDead = f.eliminated;
+      c.card.classList.toggle("dead", f.eliminated);
+    }
     const pct = Math.max(0, Math.round((f.hp / f.maxHp) * 100));
-    $(`#br-card-hp-${idx}`).style.width = `${pct}%`;
-    $(`#br-card-status-${idx}`).textContent = f.eliminated ? "LOẠI" : `${pct}%`;
-    $(`#br-card-k-${idx}`).textContent = `⚔️ ${f.kills}`;
-    $(`#br-card-d-${idx}`).textContent = `☠️ ${f.deaths}`;
-  });
+    if (c.lastPct !== pct || f.eliminated !== c.lastDeadStatus) {
+      c.lastPct = pct;
+      c.lastDeadStatus = f.eliminated;
+      c.hp.style.width = `${pct}%`;
+      c.status.textContent = f.eliminated ? "LOẠI" : `${pct}%`;
+    }
+    if (c.lastK !== f.kills) {
+      c.lastK = f.kills;
+      c.k.textContent = `⚔️ ${f.kills}`;
+    }
+    if (c.lastD !== f.deaths) {
+      c.lastD = f.deaths;
+      c.d.textContent = `☠️ ${f.deaths}`;
+    }
+  }
 }
 
 function finishBattleRoyale() {
   state.matchOver = true;
   state.roundPhase = "over";
   hideAnnouncer();
+  audio.stopBGM();
 
   const sorted = [...state.brFighters].sort((a, b) => {
     if (state.brSubMode === "one-life") {
@@ -217,6 +260,12 @@ function finishBattleRoyale() {
   });
 
   const winner = sorted[0];
+  recordMatchResult({
+    mode: "br",
+    winnerName: `${winner.label} (${winner.meta.name})`,
+    fighterId: !winner.isAI ? winner.meta.id : null,
+    isHumanWin: !winner.isAI,
+  });
   $("#modal-card").classList.add("wide");
   $("#modal-title").textContent = `🏆 ${winner.label} (${winner.meta.name}) HẠNG 1!`;
   $("#modal-sub").textContent =

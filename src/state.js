@@ -50,6 +50,15 @@ export const state = {
   bossEntity: null,
   bossHeroes: [],
   projectiles: [],
+  powerups: [],
+  powerupTimer: 8,
+  zoneTickTimer: 0,
+  showHitboxes: false,
+  trainingBotMode: "idle",
+  netPingMs: null,
+  readyP1: false,
+  readyP2: false,
+  bossElapsed: 0,
   remoteInput: {},
 };
 

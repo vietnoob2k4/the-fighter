@@ -1,6 +1,8 @@
 /**
  * Visual effects manager: particles, shockwaves, slash arcs, and floating damage numbers.
  */
+const MAX_PARTICLES = 180;
+
 export class VFXManager {
   constructor() {
     this.particles = [];
@@ -17,7 +19,9 @@ export class VFXManager {
   }
 
   spawnHitSparks(x, y, color = "#fde047", count = 14, speed = 380) {
-    for (let i = 0; i < count; i++) {
+    const room = MAX_PARTICLES - this.particles.length;
+    const n = Math.min(count, Math.max(0, room));
+    for (let i = 0; i < n; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = (0.35 + Math.random() * 0.85) * speed;
       this.particles.push({
@@ -35,7 +39,9 @@ export class VFXManager {
   }
 
   spawnDust(x, y, dir = 1, count = 6) {
-    for (let i = 0; i < count; i++) {
+    const room = MAX_PARTICLES - this.particles.length;
+    const n = Math.min(count, Math.max(0, room));
+    for (let i = 0; i < n; i++) {
       this.particles.push({
         x: x + (Math.random() - 0.5) * 20,
         y: y - Math.random() * 8,
@@ -129,65 +135,69 @@ export class VFXManager {
   }
 
   draw(ctx) {
+    const prevAlpha = ctx.globalAlpha;
+
     // Rings
     for (const r of this.rings) {
       const alpha = Math.max(0, r.life / r.maxLife);
-      ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = r.color;
       ctx.lineWidth = 5 * alpha + 1;
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
     }
 
     // Slashes
-    for (const s of this.slashes) {
-      const alpha = Math.max(0, s.life / s.maxLife);
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.scale(s.dir, 1);
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = 8 * alpha;
+    if (this.slashes.length > 0) {
+      const prevCap = ctx.lineCap;
       ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.arc(0, 0, s.radius, -0.85, 0.85);
-      ctx.stroke();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 3 * alpha;
-      ctx.beginPath();
-      ctx.arc(0, 0, s.radius * 0.95, -0.65, 0.65);
-      ctx.stroke();
-      ctx.restore();
+      for (const s of this.slashes) {
+        const alpha = Math.max(0, s.life / s.maxLife);
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.scale(s.dir, 1);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 8 * alpha;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius, -0.85, 0.85);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3 * alpha;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius * 0.95, -0.65, 0.65);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.lineCap = prevCap;
     }
 
     // Particles
     for (const p of this.particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
-      ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
 
     // Damage texts
-    for (const t of this.texts) {
-      const alpha = Math.min(1, (t.life / t.maxLife) * 1.5);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = t.big ? "900 28px Inter, sans-serif" : "800 20px Inter, sans-serif";
+    if (this.texts.length > 0) {
       ctx.textAlign = "center";
       ctx.lineWidth = 4;
       ctx.strokeStyle = "rgba(0,0,0,0.85)";
-      ctx.strokeText(t.text, t.x, t.y);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.text, t.x, t.y);
-      ctx.restore();
+      for (const t of this.texts) {
+        const alpha = Math.min(1, (t.life / t.maxLife) * 1.5);
+        ctx.globalAlpha = alpha;
+        ctx.font = t.big ? "900 28px Inter, sans-serif" : "800 20px Inter, sans-serif";
+        ctx.strokeText(t.text, t.x, t.y);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, t.x, t.y);
+      }
     }
+
+    ctx.globalAlpha = prevAlpha;
   }
 }

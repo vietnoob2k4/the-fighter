@@ -1,10 +1,25 @@
 /**
- * Procedural Web Audio API sound effects (zero external dependencies).
+ * Procedural Web Audio API sound effects & per-arena background music (zero external dependencies).
  */
+const BGM_THEMES = {
+  colosseum: { tempo: 145, notes: [220, 261.6, 293.7, 329.6, 293.7, 261.6, 246.9, 196], wave: "triangle" },
+  jungle: { tempo: 132, notes: [261.6, 293.7, 329.6, 392, 440, 392, 329.6, 293.7], wave: "sine" },
+  multiverse: { tempo: 152, notes: [196, 246.9, 293.7, 370, 329.6, 293.7, 246.9, 220], wave: "sawtooth" },
+  volcano: { tempo: 160, notes: [146.8, 174.6, 207.7, 196, 164.8, 146.8, 130.8, 164.8], wave: "sawtooth" },
+  moonlight: { tempo: 118, notes: [293.7, 349.2, 440, 523.3, 440, 392, 349.2, 329.6], wave: "sine" },
+  beach: { tempo: 136, notes: [261.6, 329.6, 392, 523.3, 440, 392, 329.6, 293.7], wave: "triangle" },
+  prison: { tempo: 150, notes: [130.8, 155.6, 174.6, 185, 174.6, 155.6, 146.8, 130.8], wave: "square" },
+  cave: { tempo: 124, notes: [196, 233.1, 261.6, 311.1, 293.7, 233.1, 196, 174.6], wave: "sine" },
+  boss: { tempo: 172, notes: [146.8, 146.8, 220, 207.7, 174.6, 164.8, 146.8, 261.6], wave: "sawtooth" },
+};
+
 class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgmTimer = null;
+    this.bgmTheme = null;
+    this.bgmStep = 0;
   }
 
   ensure() {
@@ -21,7 +36,52 @@ class SoundEngine {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    } else if (this.bgmTheme) {
+      this.startBGM(this.bgmTheme);
+    }
     return this.muted;
+  }
+
+  startBGM(themeId = "colosseum") {
+    this.bgmTheme = themeId;
+    clearInterval(this.bgmTimer);
+    this.bgmTimer = null;
+    if (this.muted) return;
+
+    const theme = BGM_THEMES[themeId] || BGM_THEMES.colosseum;
+    const stepMs = Math.round((60 / theme.tempo / 2) * 1000);
+    this.bgmStep = 0;
+
+    this.bgmTimer = setInterval(() => {
+      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+      const note = theme.notes[this.bgmStep % theme.notes.length];
+      this.playTone({
+        freq: note,
+        endFreq: note * 0.99,
+        duration: stepMs / 1000 * 0.85,
+        type: theme.wave,
+        gain: theme.wave === "sawtooth" || theme.wave === "square" ? 0.025 : 0.04,
+      });
+      if (this.bgmStep % 2 === 0) {
+        this.playTone({
+          freq: note * 0.5,
+          endFreq: note * 0.48,
+          duration: 0.14,
+          type: "triangle",
+          gain: 0.045,
+        });
+      }
+      this.bgmStep += 1;
+    }, stepMs);
+  }
+
+  stopBGM() {
+    this.bgmTheme = null;
+    clearInterval(this.bgmTimer);
+    this.bgmTimer = null;
   }
 
   playTone({ freq = 220, endFreq = 80, duration = 0.12, type = "sine", gain = 0.2 }) {
@@ -109,6 +169,14 @@ class SoundEngine {
   ko() {
     this.playTone({ freq: 140, endFreq: 26, duration: 0.55, type: "sawtooth", gain: 0.35 });
     this.playNoise({ duration: 0.45, filterFreq: 800, gain: 0.35 });
+  }
+
+  powerup() {
+    this.playTone({ freq: 523, endFreq: 1046, duration: 0.2, type: "triangle", gain: 0.16 });
+  }
+
+  trap() {
+    this.playTone({ freq: 260, endFreq: 75, duration: 0.2, type: "sawtooth", gain: 0.22 });
   }
 
   roundStart() {
