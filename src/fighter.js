@@ -1,4 +1,4 @@
-import { ARENA_WIDTH, FLOOR_Y } from "./arenas.js";
+import { FLOOR_Y, getArenaWidth } from "./arenas.js";
 import { audio } from "./audio.js";
 
 const GRAVITY = 1950;
@@ -531,7 +531,8 @@ export class Fighter {
     this.y += this.vy * dt;
 
     // Arena horizontal bounds
-    this.x = Math.max(55, Math.min(ARENA_WIDTH - 55, this.x));
+    const arenaW = getArenaWidth(arena);
+    this.x = Math.max(55, Math.min(arenaW - 55, this.x));
 
     // Platform & floor collisions
     let landed = false;

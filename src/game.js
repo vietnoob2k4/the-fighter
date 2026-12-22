@@ -1,4 +1,4 @@
-import { ARENAS, ARENA_HEIGHT, ARENA_WIDTH, ArenaRenderer, FLOOR_Y } from "./arenas.js";
+import { ARENAS, ARENA_HEIGHT, ARENA_WIDTH, ArenaRenderer, FLOOR_Y, getArenaWidth } from "./arenas.js";
 import { audio } from "./audio.js";
 import { Fighter } from "./fighter.js";
 import { NetManager } from "./net.js";
@@ -870,11 +870,12 @@ function startMatch() {
     regenRate,
   });
 
+  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
   p2 = new Fighter({
     slot: 2,
     meta: f2,
     image: state.images.get(f2.id),
-    x: ARENA_WIDTH - 380,
+    x: arenaW * 0.5 + 300,
     facing: -1,
     isAI: state.mode === "ai",
     aiDiff: state.aiDiff,
@@ -904,14 +905,15 @@ function startMatch() {
 }
 
 function startRound() {
-  p1.resetForRound(400, 1);
-  p2.resetForRound(ARENA_WIDTH - 400, -1);
+  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
+  p1.resetForRound(arenaW * 0.5 - 300, 1);
+  p2.resetForRound(arenaW * 0.5 + 300, -1);
   projectiles = [];
   vfx.clear();
   state.timer = state.maxTime > 0 ? state.maxTime : 0;
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
-  state.camX = ARENA_WIDTH / 2;
+  state.camX = arenaW / 2;
   state.camY = FLOOR_Y - 120;
   state.camZoom = 1;
 
@@ -1016,7 +1018,7 @@ function resolveCombat(dt) {
     proj.life -= dt;
     proj.x += proj.vx * dt;
 
-    if (proj.life <= 0 || proj.x < 0 || proj.x > ARENA_WIDTH) {
+    if (proj.life <= 0 || proj.x < 0 || proj.x > getArenaWidth(ARENAS[state.arenaIdx])) {
       projectiles.splice(i, 1);
       continue;
     }
@@ -1137,9 +1139,10 @@ function startBattleRoyale() {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
+  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
   for (let i = 0; i < total; i++) {
-    const x = 140 + ((ARENA_WIDTH - 280) * i) / Math.max(1, total - 1);
-    const facing = x < ARENA_WIDTH / 2 ? 1 : -1;
+    const x = 140 + ((arenaW - 280) * i) / Math.max(1, total - 1);
+    const facing = x < arenaW / 2 ? 1 : -1;
     let idx;
     let isAI = true;
     let label = `BOT ${i + 1}`;
@@ -1179,9 +1182,9 @@ function startBattleRoyale() {
   state.timer = state.maxTime > 0 ? state.maxTime : state.brSubMode === "infinite" ? 90 : 0;
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
-  state.camX = ARENA_WIDTH / 2;
+  state.camX = arenaW / 2;
   state.camY = FLOOR_Y - 140;
-  state.camZoom = 0.78;
+  state.camZoom = arenaW > 1800 ? 0.58 : 0.78;
 
   $("#battle-modal").classList.add("hidden");
   $("#br-mode-badge").textContent =
@@ -1260,7 +1263,7 @@ function updateBattleRoyale(dt) {
         } else {
           if (f.respawnTimer >= 1.6) {
             f.respawnTimer = 0;
-            f.respawn(140 + Math.random() * (ARENA_WIDTH - 280));
+            f.respawn(140 + Math.random() * (getArenaWidth(arena) - 280));
             vfx.spawnRing(f.x, f.y - 40, f.meta.accent, 85, 0.3);
           }
         }
@@ -1313,7 +1316,7 @@ function resolveBattleRoyaleCombat(dt) {
     const proj = projectiles[i];
     proj.life -= dt;
     proj.x += proj.vx * dt;
-    if (proj.life <= 0 || proj.x < 0 || proj.x > ARENA_WIDTH) {
+    if (proj.life <= 0 || proj.x < 0 || proj.x > getArenaWidth(arena)) {
       projectiles.splice(i, 1);
       continue;
     }
@@ -1490,11 +1493,12 @@ function startBossRaid() {
 
   // Scale boss HP slightly by team size so solo & co-op both feel balanced
   const bossScale = state.hpScale * (1 + (bossHeroes.length - 1) * 0.45);
+  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
   bossEntity = new Fighter({
     slot: 99,
     meta: state.bossMeta,
     image: state.images.get(state.bossMeta.id),
-    x: ARENA_WIDTH - 280,
+    x: arenaW - 280,
     facing: -1,
     isAI: true,
     aiDiff: state.aiDiff === "easy" ? "normal" : "insane",
@@ -1511,9 +1515,9 @@ function startBossRaid() {
   state.timer = state.maxTime > 0 ? state.maxTime : 150;
   state.roundPhase = "intro";
   state.phaseTimer = 1.6;
-  state.camX = ARENA_WIDTH / 2;
+  state.camX = arenaW / 2;
   state.camY = FLOOR_Y - 135;
-  state.camZoom = 0.85;
+  state.camZoom = arenaW > 1800 ? 0.65 : 0.85;
 
   $("#battle-modal").classList.add("hidden");
   $("#boss-enrage-tag").classList.add("hidden");
@@ -1627,7 +1631,7 @@ function updateBossRaid(dt) {
       const proj = projectiles[i];
       proj.life -= dt;
       proj.x += proj.vx * dt;
-      if (proj.life <= 0 || proj.x < 0 || proj.x > ARENA_WIDTH) {
+      if (proj.life <= 0 || proj.x < 0 || proj.x > getArenaWidth(arena)) {
         projectiles.splice(i, 1);
         continue;
       }
@@ -1999,7 +2003,8 @@ function updateCamera(dt) {
   const midX = (minX + maxX) * 0.5;
   const midY = Math.min(FLOOR_Y - 125, sumY / list.length - 85);
   const span = maxX - minX;
-  const minZoom = state.mode === "br" ? 0.68 : 0.82;
+  const arenaW = getArenaWidth(ARENAS[state.arenaIdx]);
+  const minZoom = arenaW > 1800 ? 0.50 : state.mode === "br" ? 0.68 : 0.82;
   const targetZoom = Math.max(minZoom, Math.min(1.22, 940 / Math.max(460, span + 300)));
 
   state.camX += (midX - state.camX) * Math.min(1, dt * 7);
