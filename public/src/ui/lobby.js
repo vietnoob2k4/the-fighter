@@ -1,4 +1,4 @@
-import { audio } from "./audio.js";
+import { audio } from "../core/audio.js";
 import {
   appendNetChat,
   broadcastBrConfig,
@@ -8,7 +8,7 @@ import {
   syncRoomConfigUI,
   updateRosterSelectionUI,
 } from "./select.js";
-import { $, $$, hideAnnouncer, isNetMode, net, showAnnouncer, showScreen, state, vfx } from "./state.js";
+import { $, $$, hideAnnouncer, isNetMode, net, showAnnouncer, showScreen, state, vfx } from "../core/state.js";
 
 let lanRefreshTimer = null;
 let pingTimer = null;

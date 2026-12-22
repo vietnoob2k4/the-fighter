@@ -1,28 +1,31 @@
-const CACHE_NAME = "multiverse-brawl-v1";
+const CACHE_NAME = "multiverse-brawl-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
   "./manifest.json",
+  "./styles/base.css",
+  "./styles/screens.css",
+  "./styles/battle.css",
+  "./styles/touch.css",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
-  "./src/arenas.js",
-  "./src/audio.js",
-  "./src/combat.js",
-  "./src/fighter.js",
-  "./src/game.js",
-  "./src/input.js",
-  "./src/lobby.js",
-  "./src/mapObjects.js",
-  "./src/modals.js",
-  "./src/net.js",
-  "./src/select.js",
-  "./src/state.js",
-  "./src/storage.js",
-  "./src/touchControls.js",
-  "./src/vfx.js",
+  "./src/main.js",
+  "./src/core/audio.js",
+  "./src/core/state.js",
+  "./src/core/storage.js",
+  "./src/engine/arenas.js",
+  "./src/engine/combat.js",
+  "./src/engine/mapObjects.js",
+  "./src/engine/vfx.js",
+  "./src/entities/fighter.js",
+  "./src/input/input.js",
+  "./src/input/touchControls.js",
+  "./src/network/net.js",
   "./src/modes/battleRoyale.js",
   "./src/modes/bossRaid.js",
+  "./src/ui/lobby.js",
+  "./src/ui/modals.js",
+  "./src/ui/select.js",
 ];
 
 self.addEventListener("install", (event) => {
@@ -48,7 +51,6 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/ws") return;
 
-  // Cache-first for heavy sprites/map tiles, network-first for HTML/JS/CSS
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       caches.match(req).then((cached) => {

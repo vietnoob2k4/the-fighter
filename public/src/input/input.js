@@ -1,6 +1,6 @@
-import { audio } from "./audio.js";
-import { isNetMode, net, state } from "./state.js";
-import { DEFAULT_KEYBINDS, loadKeybinds, saveKeybinds } from "./storage.js";
+import { audio } from "../core/audio.js";
+import { isNetMode, net, state } from "../core/state.js";
+import { DEFAULT_KEYBINDS, loadKeybinds, saveKeybinds } from "../core/storage.js";
 import { readTouchInput } from "./touchControls.js";
 
 export const keysDown = new Set();

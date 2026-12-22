@@ -25,15 +25,15 @@ Game đối kháng 2D 60 FPS trên trình duyệt sử dụng HTML5 Canvas và m
 - **Yêu cầu**: `Node.js >= 18` (không cần `npm install`).
 
 ### Chạy bằng Runner theo hệ điều hành
-- **Windows**: Nhấp đúp file `run-windows.bat`
-- **Linux**: Chạy `./run-linux.sh`
-- **macOS**: Nhấp đúp `run-mac.command` (hoặc chạy `./run-mac.command`)
+- **Windows**: Chạy `scripts/launch/run-windows.bat`
+- **Linux**: Chạy `./scripts/launch/run-linux.sh`
+- **macOS**: Chạy `./scripts/launch/run-mac.command`
 
 ### Chạy bằng dòng lệnh
 ```bash
 npm start
 # hoặc
-node server.js
+node server/server.js
 ```
 
 Sau khi khởi động, mở trình duyệt tại **`http://localhost:8123`**.  
@@ -63,21 +63,28 @@ Nếu chơi **VS LAN**, server sẽ tự in địa chỉ IP mạng nội bộ (v
 
 ```text
 the-fighter/
-├── index.html              # Giao diện menu, lobby, chọn tướng và HUD
-├── styles.css              # Giao diện & hiệu ứng CSS
-├── server.js               # HTTP + WebSocket server (LAN & Signaling)
-├── package.json            # Cấu hình Node.js (npm start / npm run dev)
-├── run-windows.bat         # Runner cho Windows
-├── run-linux.sh            # Runner cho Linux
-├── run-mac.command         # Runner cho macOS
-├── src/
-│   ├── game.js             # Vòng lặp game, camera, các chế độ chơi & đồng bộ mạng
-│   ├── fighter.js          # Máy trạng thái đấu sĩ, hitbox/hurtbox, AI & Boss
-│   ├── arenas.js           # 3 đấu trường & nền parallax
-│   ├── vfx.js              # Hiệu ứng hạt, sóng xung kích, chém & chữ sát thương
-│   ├── audio.js            # Âm thanh tổng hợp bằng Web Audio API
-│   └── net.js              # Kết nối WebSocket & WebRTC DataChannel
-├── assets/fighters/        # Atlas sprite đã đóng gói + roster.json + boss.json
-└── scripts/
-    └── extract_sprites.py  # Script Python tách & đóng gói sprite sheet gốc
+├── public/                     # Toàn bộ Web App Frontend & PWA (serve & đóng gói Mobile)
+│   ├── index.html              # Giao diện menu, lobby, chọn tướng, HUD & phím cảm ứng
+│   ├── manifest.json           # Cấu hình PWA cài app trên trình duyệt
+│   ├── sw.js                   # Service Worker cache offline
+│   ├── styles/                 # CSS tách theo module: base, screens, battle, touch
+│   ├── assets/                 # Asset runtime (fighters, map tiles, app icons)
+│   └── src/
+│       ├── main.js             # Entry point & game loop
+│       ├── core/               # state.js, storage.js, audio.js
+│       ├── engine/             # arenas.js, combat.js, mapObjects.js, vfx.js
+│       ├── entities/           # fighter.js (2.5D top-down physics, parry, awakening, AI)
+│       ├── input/              # input.js, touchControls.js (analog & skill cảm ứng)
+│       ├── modes/              # battleRoyale.js, bossRaid.js
+│       ├── network/            # net.js (WebSocket & WebRTC DataChannel)
+│       └── ui/                 # select.js, lobby.js, modals.js
+├── server/
+│   └── server.js               # Node HTTP + WebSocket server phục vụ public/
+├── android/                    # Project Capacitor Android (build APK)
+├── scripts/
+│   ├── build-mobile.mjs        # Đóng gói bundle mobile (./www)
+│   ├── extract_sprites.py      # Script tách sprite từ raw/sprite -> public/assets/fighters
+│   └── launch/                 # Runner theo hệ điều hành (Windows / Linux / macOS)
+├── raw/                        # Ảnh gốc chưa cắt (sprite, map, boss)
+└── releases/                   # File APK/ZIP build đã tải
 ```

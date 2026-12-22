@@ -1,12 +1,12 @@
-import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "../arenas.js";
-import { audio } from "../audio.js";
-import { checkHit, separateFighters, updateProjectiles } from "../combat.js";
-import { Fighter } from "../fighter.js";
-import { readNetClientInput, readPlayerInput } from "../input.js";
-import { applyFighterSnap, serializeFighter } from "../lobby.js";
-import { resetMapObjects, updateBrZone, updateMapObjects } from "../mapObjects.js";
-import { $, arenaRenderer, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "../state.js";
-import { recordMatchResult } from "../storage.js";
+import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "../engine/arenas.js";
+import { audio } from "../core/audio.js";
+import { checkHit, separateFighters, updateProjectiles } from "../engine/combat.js";
+import { Fighter } from "../entities/fighter.js";
+import { readNetClientInput, readPlayerInput } from "../input/input.js";
+import { applyFighterSnap, serializeFighter } from "../ui/lobby.js";
+import { resetMapObjects, updateBrZone, updateMapObjects } from "../engine/mapObjects.js";
+import { $, arenaRenderer, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "../core/state.js";
+import { recordMatchResult } from "../core/storage.js";
 
 let brNetStateTimer = 0;
 let brNetInputTimer = 0;

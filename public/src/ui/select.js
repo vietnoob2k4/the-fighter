@@ -1,6 +1,6 @@
-import { ARENAS } from "./arenas.js";
-import { audio } from "./audio.js";
-import { $, $$, isNetMode, net, showScreen, state } from "./state.js";
+import { ARENAS } from "../engine/arenas.js";
+import { audio } from "../core/audio.js";
+import { $, $$, isNetMode, net, showScreen, state } from "../core/state.js";
 
 export function setPickTarget(slot) {
   state.pickTarget = slot;

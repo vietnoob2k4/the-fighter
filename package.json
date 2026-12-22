@@ -3,21 +3,21 @@
   "version": "1.0.0",
   "description": "Multiverse Brawl - PvP Combat Arena (2P Local, VS AI, VS LAN, VS Online)",
   "type": "module",
-  "main": "server.js",
+  "main": "server/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
     "build": "npm run check",
     "build:mobile": "node scripts/build-mobile.mjs",
-    "cap:sync": "npm run build:mobile && npx cap sync",
-    "check": "node --check server.js && node --check sw.js && node --check scripts/build-mobile.mjs && node --check src/arenas.js && node --check src/audio.js && node --check src/combat.js && node --check src/fighter.js && node --check src/game.js && node --check src/input.js && node --check src/lobby.js && node --check src/mapObjects.js && node --check src/modals.js && node --check src/net.js && node --check src/select.js && node --check src/state.js && node --check src/storage.js && node --check src/touchControls.js && node --check src/vfx.js && node --check src/modes/battleRoyale.js && node --check src/modes/bossRaid.js"
+    "cap:sync": "npx cap sync",
+    "check": "node --check server/server.js && node --check public/sw.js && node --check scripts/build-mobile.mjs && node --check public/src/main.js && node --check public/src/core/audio.js && node --check public/src/core/state.js && node --check public/src/core/storage.js && node --check public/src/engine/arenas.js && node --check public/src/engine/combat.js && node --check public/src/engine/mapObjects.js && node --check public/src/engine/vfx.js && node --check public/src/entities/fighter.js && node --check public/src/input/input.js && node --check public/src/input/touchControls.js && node --check public/src/network/net.js && node --check public/src/modes/battleRoyale.js && node --check public/src/modes/bossRaid.js && node --check public/src/ui/lobby.js && node --check public/src/ui/modals.js && node --check public/src/ui/select.js"
   },
   "engines": {
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@capacitor/android": "^7.6.11",
-    "@capacitor/cli": "^7.6.11",
-    "@capacitor/core": "^7.6.11"
+    "@capacitor/android": "^7.4.4",
+    "@capacitor/cli": "^7.4.4",
+    "@capacitor/core": "^7.4.4"
   }
 }

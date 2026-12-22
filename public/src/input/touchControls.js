@@ -1,4 +1,4 @@
-import { $, $$ } from "./state.js";
+import { $, $$ } from "../core/state.js";
 
 const TOUCH_PREF_KEY = "mv_brawl_touch_ui";
 const STICK_MAX_RADIUS = 46;

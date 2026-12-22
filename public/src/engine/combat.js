@@ -1,6 +1,6 @@
 import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
 import { damageDestructibles } from "./mapObjects.js";
-import { state, vfx } from "./state.js";
+import { state, vfx } from "../core/state.js";
 
 export function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

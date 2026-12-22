@@ -1,17 +1,17 @@
-import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
-import { audio } from "./audio.js";
-import { checkHit, separateFighters, updateProjectiles } from "./combat.js";
-import { Fighter } from "./fighter.js";
-import { keysPressed, readNetClientInput, readPlayerInput, setupInput } from "./input.js";
-import { openLobby, serializeFighter, setupLobbyUI } from "./lobby.js";
+import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "./engine/arenas.js";
+import { audio } from "./core/audio.js";
+import { checkHit, separateFighters, updateProjectiles } from "./engine/combat.js";
+import { Fighter } from "./entities/fighter.js";
+import { keysPressed, readNetClientInput, readPlayerInput, setupInput } from "./input/input.js";
+import { openLobby, serializeFighter, setupLobbyUI } from "./ui/lobby.js";
 import {
   drawBattleRadar,
   drawBrZone,
   drawMapObjects,
   resetMapObjects,
   updateMapObjects,
-} from "./mapObjects.js";
-import { setupModals } from "./modals.js";
+} from "./engine/mapObjects.js";
+import { setupModals } from "./ui/modals.js";
 import { applyBrState, startBattleRoyale, updateBattleRoyale } from "./modes/battleRoyale.js";
 import { startBossRaid, updateBossRaid } from "./modes/bossRaid.js";
 import {
@@ -21,7 +21,7 @@ import {
   renderSelectPreviews,
   setPickTarget,
   updateRosterSelectionUI,
-} from "./select.js";
+} from "./ui/select.js";
 import {
   $,
   $$,
@@ -33,15 +33,15 @@ import {
   showScreen,
   state,
   vfx,
-} from "./state.js";
-import { recordMatchResult } from "./storage.js";
+} from "./core/state.js";
+import { recordMatchResult } from "./core/storage.js";
 import {
   clearTouchPressed,
   resetAllTouchInputs,
   setupTouchControls,
   toggleTouchControls,
   updateTouchControlsHUD,
-} from "./touchControls.js";
+} from "./input/touchControls.js";
 
 const MODE_CONFIG = {
   pvp: { title: "CHỌN CHIẾN BINH — 2P LOCAL PVP", p2Tag: "PLAYER 2", aiDiff: false, br: false, boss: false },

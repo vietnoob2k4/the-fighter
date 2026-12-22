@@ -1,6 +1,6 @@
-import { ARENA_WIDTH, ArenaRenderer, FLOOR_Y } from "./arenas.js";
-import { NetManager } from "./net.js";
-import { VFXManager } from "./vfx.js";
+import { ARENA_WIDTH, ArenaRenderer, FLOOR_Y } from "../engine/arenas.js";
+import { NetManager } from "../network/net.js";
+import { VFXManager } from "../engine/vfx.js";
 
 export const $ = (sel) => document.querySelector(sel);
 export const $$ = (sel) => Array.from(document.querySelectorAll(sel));

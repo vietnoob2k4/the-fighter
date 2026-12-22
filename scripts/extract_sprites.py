@@ -7,8 +7,8 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SPRITE_DIR = os.path.join(ROOT, "sprite")
-OUT_DIR = os.path.join(ROOT, "assets", "fighters")
+SPRITE_DIR = os.path.join(ROOT, "raw", "sprite")
+OUT_DIR = os.path.join(ROOT, "public", "assets", "fighters")
 
 # 7 horizontal bands (y0, y1) matching the 7 animation rows in the 2688x1512 sheets
 Y_BANDS = [

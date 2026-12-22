@@ -1,7 +1,7 @@
 {
   "appId": "com.vietnoob.multiversebrawl",
   "appName": "Multiverse Brawl",
-  "webDir": "www",
+  "webDir": "public",
   "server": {
     "androidScheme": "http",
     "cleartext": true

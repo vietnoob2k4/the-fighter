@@ -1,11 +1,11 @@
-import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "../arenas.js";
-import { audio } from "../audio.js";
-import { checkHit, updateProjectiles } from "../combat.js";
-import { Fighter } from "../fighter.js";
-import { readPlayerInput } from "../input.js";
-import { resetMapObjects, updateMapObjects } from "../mapObjects.js";
-import { $, arenaRenderer, hideAnnouncer, showAnnouncer, showScreen, state, vfx } from "../state.js";
-import { recordMatchResult } from "../storage.js";
+import { ARENAS, TOP_WALL_H, getArenaHeight, getArenaWidth } from "../engine/arenas.js";
+import { audio } from "../core/audio.js";
+import { checkHit, updateProjectiles } from "../engine/combat.js";
+import { Fighter } from "../entities/fighter.js";
+import { readPlayerInput } from "../input/input.js";
+import { resetMapObjects, updateMapObjects } from "../engine/mapObjects.js";
+import { $, arenaRenderer, hideAnnouncer, showAnnouncer, showScreen, state, vfx } from "../core/state.js";
+import { recordMatchResult } from "../core/storage.js";
 
 export function startBossRaid() {
   if (!state.bossMeta) return;

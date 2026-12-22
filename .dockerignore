@@ -3,7 +3,9 @@ node_modules
 .env.*
 *.log
 .git
-map
-sprite
-boss
+raw
+releases
+android
+www
 scripts
+.github

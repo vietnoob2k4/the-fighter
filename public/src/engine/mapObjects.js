@@ -1,6 +1,6 @@
 import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
-import { audio } from "./audio.js";
-import { state, vfx } from "./state.js";
+import { audio } from "../core/audio.js";
+import { state, vfx } from "../core/state.js";
 
 const POWERUP_TYPES = [
   { kind: "hp", color: "#22c55e", icon: "💚", label: "+220 HP" },

@@ -1,5 +1,5 @@
-import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "./arenas.js";
-import { audio } from "./audio.js";
+import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "../engine/arenas.js";
+import { audio } from "../core/audio.js";
 
 const GRAVITY = 1950;
 const JUMP_VEL = 720;

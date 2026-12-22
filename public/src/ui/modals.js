@@ -1,13 +1,13 @@
-import { audio } from "./audio.js";
+import { audio } from "../core/audio.js";
 import {
   formatKeyCode,
   keybinds,
   resetAllKeybinds,
   setRebindListener,
   updateKeybind,
-} from "./input.js";
-import { $, state } from "./state.js";
-import { loadStats, resetStats } from "./storage.js";
+} from "../input/input.js";
+import { $, state } from "../core/state.js";
+import { loadStats, resetStats } from "../core/storage.js";
 
 const ACTION_LABELS = [
   ["up", "Đi lên"],
