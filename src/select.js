@@ -1,0 +1,217 @@
+import { ARENAS } from "./arenas.js";
+import { audio } from "./audio.js";
+import { $, $$, isNetMode, net, showScreen, state } from "./state.js";
+
+export function setPickTarget(slot) {
+  state.pickTarget = slot;
+  $("#pick-for-p1").classList.toggle("active", slot === 1);
+  $("#pick-for-p2").classList.toggle("active", slot === 2);
+}
+
+export function enterSelectScreen() {
+  const netMode = isNetMode();
+  const isClient = netMode && net.role === "client";
+  $("#btn-start-fight").textContent = isClient
+    ? "ĐANG CHỜ CHỦ PHÒNG BẮT ĐẦU..."
+    : "BẮT ĐẦU CHIẾN ĐẤU! (ENTER)";
+  $("#btn-start-fight").disabled = isClient;
+  $("#btn-random").classList.toggle("hidden", netMode);
+  $(".pick-toggle").classList.toggle("hidden", netMode);
+
+  if (netMode) {
+    setPickTarget(net.role === "host" ? 1 : 2);
+    $("#pick-hint").innerHTML =
+      net.role === "host"
+        ? "Bạn là <strong>PLAYER 1 (Host)</strong> — Chọn nhân vật & đấu trường rồi bấm Bắt đầu!"
+        : "Bạn là <strong>PLAYER 2 (Client)</strong> — Chọn nhân vật của bạn và chờ Host bắt đầu!";
+  } else {
+    setPickTarget(1);
+    $("#pick-hint").innerHTML =
+      "Click để chọn cho <strong>P1</strong> • Chuột phải hoặc bấm nút P2 để đổi lượt chọn";
+  }
+
+  showScreen("select");
+  updateRosterSelectionUI();
+  renderSelectPreviews();
+}
+
+export async function loadRoster() {
+  const res = await fetch("assets/fighters/roster.json");
+  state.roster = await res.json();
+
+  try {
+    const bRes = await fetch("assets/fighters/boss.json");
+    if (bRes.ok) state.bossMeta = await bRes.json();
+  } catch {}
+
+  const toLoad = [...state.roster];
+  if (state.bossMeta) toLoad.push(state.bossMeta);
+
+  await Promise.all(
+    toLoad.map(
+      (f) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            state.images.set(f.id, img);
+            resolve();
+          };
+          img.src = f.atlas;
+        })
+    )
+  );
+
+  buildRosterGrid();
+  buildArenaPills();
+  updateRosterSelectionUI();
+}
+
+function buildRosterGrid() {
+  const grid = $("#roster-grid");
+  grid.innerHTML = "";
+  state.roster.forEach((f, idx) => {
+    const card = document.createElement("div");
+    card.className = "roster-card";
+    card.dataset.idx = idx;
+
+    const badges = document.createElement("div");
+    badges.className = "card-badges";
+    card.appendChild(badges);
+
+    const cv = document.createElement("canvas");
+    cv.width = 96;
+    cv.height = 96;
+    const ctx = cv.getContext("2d");
+    const frame = f.animations.idle[0];
+    const img = state.images.get(f.id);
+    if (frame && img) {
+      const scale = Math.min(82 / frame.w, 82 / frame.h);
+      const dw = frame.w * scale;
+      const dh = frame.h * scale;
+      ctx.drawImage(img, frame.x, frame.y, frame.w, frame.h, (96 - dw) / 2, 92 - dh, dw, dh);
+    }
+    card.appendChild(cv);
+
+    const name = document.createElement("div");
+    name.className = "roster-card-name";
+    name.textContent = f.name;
+    card.appendChild(name);
+
+    card.addEventListener("click", () => {
+      audio.click();
+      if (isNetMode()) {
+        if (net.role === "host") state.p1Idx = idx;
+        else state.p2Idx = idx;
+        net.send({ type: "pick", p1Idx: state.p1Idx, p2Idx: state.p2Idx, arenaIdx: state.arenaIdx });
+      } else {
+        if (state.pickTarget === 1) {
+          state.p1Idx = idx;
+          setPickTarget(2);
+        } else {
+          state.p2Idx = idx;
+        }
+      }
+      updateRosterSelectionUI();
+    });
+
+    card.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (isNetMode()) return;
+      audio.click();
+      state.p2Idx = idx;
+      updateRosterSelectionUI();
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+function buildArenaPills() {
+  const wrap = $("#arena-pills");
+  wrap.innerHTML = "";
+  ARENAS.forEach((a, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "arena-pill" + (idx === state.arenaIdx ? " active" : "");
+    btn.textContent = a.name;
+    btn.addEventListener("click", () => {
+      if (isNetMode() && net.role === "client") return;
+      audio.click();
+      state.arenaIdx = idx;
+      $$(".arena-pill").forEach((b, i) => b.classList.toggle("active", i === idx));
+      if (isNetMode()) {
+        net.send({ type: "pick", p1Idx: state.p1Idx, p2Idx: state.p2Idx, arenaIdx: state.arenaIdx });
+      }
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+export function updateRosterSelectionUI() {
+  $$(".roster-card").forEach((card, idx) => {
+    card.classList.toggle("sel-p1", idx === state.p1Idx);
+    card.classList.toggle("sel-p2", idx === state.p2Idx);
+    const badges = card.querySelector(".card-badges");
+    badges.innerHTML = "";
+    if (idx === state.p1Idx) {
+      const b = document.createElement("span");
+      b.className = "card-badge b1";
+      b.textContent = "P1";
+      badges.appendChild(b);
+    }
+    if (idx === state.p2Idx) {
+      const b = document.createElement("span");
+      b.className = "card-badge b2";
+      b.textContent = state.mode === "ai" ? "AI" : "P2";
+      badges.appendChild(b);
+    }
+  });
+
+  fillPreviewPanel(1, state.roster[state.p1Idx]);
+  const p2Meta =
+    state.mode === "boss" && !state.bossCoop && state.bossMeta
+      ? state.bossMeta
+      : state.roster[state.p2Idx];
+  fillPreviewPanel(2, p2Meta);
+}
+
+function fillPreviewPanel(slot, meta) {
+  if (!meta) return;
+  $(`#p${slot}-arch`).textContent = meta.archetype;
+  $(`#p${slot}-name`).textContent = meta.name;
+  $(`#p${slot}-stat-hp`).style.width = `${Math.min(100, (meta.hp / 1300) * 100)}%`;
+  $(`#p${slot}-stat-spd`).style.width = `${Math.min(100, (meta.speed / 440) * 100)}%`;
+  $(`#p${slot}-stat-pwr`).style.width = `${Math.min(100, (meta.power / 1.2) * 100)}%`;
+  $(`#p${slot}-skills`).innerHTML = `
+    <div><b>Đánh thường:</b> ${meta.skills.melee}</div>
+    <div><b>Tuyệt chiêu:</b> ${meta.skills.attack}</div>
+    <div><b>Xoáy (35⚡):</b> ${meta.skills.skill1}</div>
+    <div><b>Địa chấn (65⚡):</b> ${meta.skills.skill2}</div>
+  `;
+}
+
+export function renderSelectPreviews() {
+  if (state.screen !== "select") return;
+  drawPreviewCanvas("#preview-p1", state.roster[state.p1Idx], 1);
+  const p2Meta =
+    state.mode === "boss" && !state.bossCoop && state.bossMeta
+      ? state.bossMeta
+      : state.roster[state.p2Idx];
+  drawPreviewCanvas("#preview-p2", p2Meta, -1);
+}
+
+function drawPreviewCanvas(sel, meta, dir) {
+  const cv = $(sel);
+  if (!cv || !meta) return;
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const frames = meta.animations.idle;
+  const frame = frames[Math.floor(state.totalTime * 10) % frames.length];
+  const img = state.images.get(meta.id);
+  if (!frame || !img) return;
+  const scale = Math.min(175 / frame.w, 175 / frame.h);
+  ctx.save();
+  ctx.translate(cv.width / 2, cv.height - 16);
+  ctx.scale(dir * scale, scale);
+  ctx.drawImage(img, frame.x, frame.y, frame.w, frame.h, -frame.anchorX, -frame.anchorY, frame.w, frame.h);
+  ctx.restore();
+}

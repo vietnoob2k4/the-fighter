@@ -1,0 +1,77 @@
+import { ARENA_WIDTH, ArenaRenderer, FLOOR_Y } from "./arenas.js";
+import { NetManager } from "./net.js";
+import { VFXManager } from "./vfx.js";
+
+export const $ = (sel) => document.querySelector(sel);
+export const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+export const net = new NetManager();
+export const vfx = new VFXManager();
+export const arenaRenderer = new ArenaRenderer();
+
+export const state = {
+  screen: "menu", // menu | lobby | select | battle
+  mode: "pvp", // pvp | ai | lan | online | br | boss | training
+  aiDiff: "normal",
+  hpScale: 1,
+  hpRegen: false,
+  maxTime: 90,
+  brSubMode: "one-life", // one-life | infinite
+  brCount: 6,
+  brTwoPlayers: false,
+  brElapsed: 0,
+  bossCoop: false,
+  bossAiAllies: 0,
+  bossMeta: null,
+  roster: [],
+  images: new Map(),
+  p1Idx: 0,
+  p2Idx: 1,
+  pickTarget: 1, // 1 or 2
+  arenaIdx: 0,
+  paused: false,
+  matchOver: false,
+  round: 1,
+  p1Wins: 0,
+  p2Wins: 0,
+  timer: 99,
+  roundPhase: "intro", // intro | fight | ko | over
+  phaseTimer: 0,
+  hitstop: 0,
+  shake: 0,
+  camX: ARENA_WIDTH / 2,
+  camY: FLOOR_Y - 120,
+  camZoom: 1,
+  totalTime: 0,
+  // Active runtime entities
+  p1: null,
+  p2: null,
+  brFighters: [],
+  bossEntity: null,
+  bossHeroes: [],
+  projectiles: [],
+  remoteInput: {},
+};
+
+export function isNetMode() {
+  return state.mode === "lan" || state.mode === "online";
+}
+
+export function showScreen(name) {
+  state.screen = name;
+  $$(".screen").forEach((s) => s.classList.remove("active"));
+  $(`#screen-${name}`).classList.add("active");
+}
+
+export function showAnnouncer(text) {
+  const el = $("#announcer");
+  el.textContent = text;
+  el.classList.remove("hidden");
+  el.style.animation = "none";
+  void el.offsetWidth;
+  el.style.animation = "";
+}
+
+export function hideAnnouncer() {
+  $("#announcer").classList.add("hidden");
+}

@@ -437,68 +437,34 @@ export const ARENAS = [
   },
 ];
 
-const TILE_NAMES = [
-  "floor_stone_cobble", "floor_stone_cobble2", "floor_stone_cracked", "floor_stone_cracked2",
-  "floor_sand_blood", "floor_sand_blood2", "floor_stone_emblem", "floor_stone_circle",
-  "floor_checker", "floor_checker2", "floor_rune_red", "floor_rune_blue", "floor_cracked_heavy",
-  "wall_window", "wall_solid", "wall_wood_door", "wall_iron_spikes", "wall_palisade", "wall_palisade2",
-  "wall_arch_gate", "wall_cell_bars", "wall_cell_door", "wall_iron_bars",
-  "wall_battlement_r", "wall_battlement_l", "wall_battlement", "wall_battlement2",
-  "wall_open_arch", "wall_parapet", "wall_ruin_l", "wall_ruin_r",
-  "stairs_front", "stairs_front2", "ledge_stone", "bridge_arch", "tile_water", "tile_lava",
-  "spikes_steel", "spikes_blood", "fire_vent", "rune_pad_red", "lava_core", "rune_pad_blue", "fountain",
-  "banner_red_dragon", "banner_red_lion", "banner_blue_eagle", "banner_blue_horse",
-  "rack_spears", "rack_axes", "dummy_1", "dummy_2", "chains",
-  "barricade_1", "barricade_2", "brazier_1", "brazier_2", "torch_1", "torch_2", "torch_3",
-  "fence_1", "fence_2", "podium", "pillar_1", "pillar_2",
-  // Jungle tilemap assets
-  "jungle_floor_grass", "jungle_floor_moss", "jungle_floor_dirt_grass", "jungle_floor_dirt",
-  "jungle_floor_fern", "jungle_floor_roots", "jungle_floor_flowers", "jungle_floor_stones",
-  "jungle_floor_water", "jungle_floor_river", "jungle_floor_lily", "jungle_floor_steps",
-  "jungle_cliff_plat", "jungle_cliff_plat2", "jungle_cliff_ledge", "jungle_cliff_stairs",
-  "jungle_waterfall_wide", "jungle_waterfall_tall", "jungle_bridge_rope", "jungle_bridge_log",
-  "jungle_tree_giant1", "jungle_tree_giant2", "jungle_tree_canopy", "jungle_palm1", "jungle_palm2",
-  "jungle_vines1", "jungle_vines2", "jungle_fern_big", "jungle_banana", "jungle_bush",
-  "jungle_plant_trap", "jungle_log", "jungle_stump",
-  "jungle_ruin_pillar", "jungle_ruin_arch", "jungle_tent1", "jungle_tent2", "jungle_campfire",
-  "jungle_watchtower", "jungle_statue_totem", "jungle_ruin_stairs", "jungle_torch",
-  "jungle_totem", "jungle_palisade", "jungle_crates",
-  // Beach tilemap assets
-  "beach_floor_sand", "beach_floor_sand_wave", "beach_floor_shells", "beach_floor_pebbles",
-  "beach_floor_grass_sand", "beach_floor_surf", "beach_floor_water", "beach_floor_coral",
-  "beach_floor_tidepool", "beach_sandcastle", "beach_cliff_l", "beach_cliff_r",
-  "beach_rock_1", "beach_rock_2", "beach_palm_pair", "beach_palm_single",
-  "beach_bush", "beach_flowers", "beach_pier_wide", "beach_boardwalk", "beach_deck_plat",
-  "beach_lifeguard", "beach_tiki_hut", "beach_umbrella_blue", "beach_umbrella_red",
-  "beach_hammock", "beach_surfboards", "beach_volleyball", "beach_boat",
-  "beach_lifebuoy", "beach_sign", "beach_anchor",
-  // Prison tilemap assets
-  "prison_floor_concrete", "prison_floor_cracked", "prison_floor_brick", "prison_floor_tile",
-  "prison_floor_grate", "prison_floor_hazard", "prison_floor_drain", "prison_floor_asphalt",
-  "prison_floor_stairs", "prison_wall_concrete", "prison_wall_brick", "prison_wall_bars",
-  "prison_wall_cell1", "prison_wall_cell2", "prison_wall_barbed", "prison_wall_gate",
-  "prison_door_steel", "prison_wall_chainlink", "prison_bunk", "prison_table",
-  "prison_locker", "prison_watchtower", "prison_detector", "prison_console",
-  "prison_spotlight", "prison_siren", "prison_barbed_roll", "prison_barrier",
-  "prison_sandbags", "prison_gym_bench", "prison_hoop", "prison_yard_gate",
-  "prison_desk", "prison_crates",
-  // Cave tilemap assets
-  "cave_floor_stone", "cave_floor_cracked", "cave_floor_cobble", "cave_floor_dirt",
-  "cave_floor_puddle", "cave_floor_pit", "cave_floor_steps", "cave_floor_moss",
-  "cave_wall_1", "cave_wall_2", "cave_wall_tunnel", "cave_wall_arch",
-  "cave_wall_ruin", "cave_wall_moss", "cave_stalactite1", "cave_stalactite2",
-  "cave_pillar1", "cave_pillar2", "cave_crystal_blue", "cave_crystal_purple",
-  "cave_crystal_green", "cave_stalagmite", "cave_mushroom_blue", "cave_vines",
-  "cave_water", "cave_bridge_rope", "cave_bridge_stone", "cave_plat_wood",
-  "cave_rail_h", "cave_cart_empty", "cave_cart_gems", "cave_crate",
-  "cave_barrel_tnt", "cave_lantern", "cave_torch", "cave_support_beam",
-  "cave_campfire", "cave_skeleton", "cave_chest",
+const BACKDROP_TILES = [
+  "wall_battlement",
+  "jungle_tree_canopy",
+  "jungle_palm2",
+  "jungle_bush",
+  "jungle_fern_big",
+  "beach_floor_water",
+  "cave_stalactite1",
+  "cave_stalactite2",
 ];
+
+function collectArenaTileNames(arenas) {
+  const names = new Set(BACKDROP_TILES);
+  for (const a of arenas) {
+    for (const t of a.floorTiles || []) names.add(t);
+    for (const t of a.wallPattern || []) names.add(t);
+    if (a.platformTile) names.add(a.platformTile);
+    if (a.edgeWall) names.add(a.edgeWall);
+    for (const p of a.props || []) if (p.tile) names.add(p.tile);
+    for (const p of a.platforms || []) if (p.tile) names.add(p.tile);
+  }
+  return names;
+}
 
 export class ArenaRenderer {
   constructor() {
     this.tiles = new Map();
-    for (const name of TILE_NAMES) {
+    for (const name of collectArenaTileNames(ARENAS)) {
       const img = new Image();
       img.src = `assets/map/${name}.png`;
       this.tiles.set(name, img);

@@ -1,0 +1,333 @@
+import { audio } from "./audio.js";
+import { enterSelectScreen, updateRosterSelectionUI } from "./select.js";
+import { $, $$, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "./state.js";
+
+let lanRefreshTimer = null;
+let netHooks = {
+  onStartMatch: () => {},
+  onTriggerStartMatch: () => {},
+  onRenderRoundPips: () => {},
+  onFinishMatch: () => {},
+};
+
+export function setLobbyStatus(text, ok = false) {
+  const el = $("#lobby-status-pill");
+  el.textContent = text;
+  el.classList.toggle("ok", ok);
+}
+
+export async function openLobby(kind) {
+  showScreen("lobby");
+  $("#lobby-title").textContent = kind === "lan" ? "ĐẤU QUA MẠNG LAN" : "ĐẤU ONLINE";
+  $("#lobby-lan-panel").classList.toggle("hidden", kind !== "lan");
+  $("#lobby-online-panel").classList.toggle("hidden", kind !== "online");
+  $("#lan-host-wait").classList.add("hidden");
+  $("#online-host-wait").classList.add("hidden");
+  setLobbyStatus("Chưa kết nối", false);
+
+  bindNetCallbacks();
+
+  if (kind === "lan") {
+    try {
+      const infoRes = await fetch("/api/info");
+      const info = await infoRes.json();
+      if (info.lanIps && info.lanIps.length > 0) {
+        $("#lan-ip-box").innerHTML = info.lanIps
+          .map((ip) => `<div>Link cho máy khác: <strong>http://${ip}:${info.port}</strong></div>`)
+          .join("");
+      } else {
+        $("#lan-ip-box").textContent = `Mở trình duyệt máy khác tới: http://${location.host}`;
+      }
+    } catch {
+      $("#lan-ip-box").textContent = "Mở bằng Node server (node server.js) để dùng LAN!";
+    }
+
+    try {
+      await net.connectWs();
+      setLobbyStatus("Đã kết nối LAN Server", true);
+      net.listRooms();
+      clearInterval(lanRefreshTimer);
+      lanRefreshTimer = setInterval(() => {
+        if (state.screen === "lobby" && state.mode === "lan") net.listRooms();
+      }, 2500);
+    } catch {
+      setLobbyStatus("Không tìm thấy LAN Server", false);
+    }
+  }
+}
+
+function bindNetCallbacks() {
+  net.onRoomsList = (rooms) => {
+    const list = $("#lan-rooms-list");
+    if (!rooms.length) {
+      list.innerHTML = `<div class="empty-rooms">Chưa có phòng LAN nào đang mở.</div>`;
+      return;
+    }
+    list.innerHTML = "";
+    rooms.forEach((r) => {
+      const item = document.createElement("div");
+      item.className = "room-item";
+      item.innerHTML = `<span><b>${r.name}</b> <small>(Mã: ${r.code})</small></span>`;
+      const btn = document.createElement("button");
+      btn.className = "btn-small";
+      btn.textContent = "Vào";
+      btn.addEventListener("click", () => {
+        audio.click();
+        net.joinRoom(r.code);
+      });
+      item.appendChild(btn);
+      list.appendChild(item);
+    });
+  };
+
+  net.onRoomCreated = (code) => {
+    setLobbyStatus(`Phòng ${code} — Đang chờ P2`, true);
+    $("#lan-host-code").textContent = code;
+    $("#lan-host-wait").classList.remove("hidden");
+    $("#online-host-code").textContent = code;
+    $("#online-host-wait").classList.remove("hidden");
+  };
+
+  net.onPeerConnected = () => {
+    clearInterval(lanRefreshTimer);
+    setLobbyStatus("Đã kết nối 2 người!", true);
+    state.remoteInput = {};
+    enterSelectScreen();
+  };
+
+  net.onPeerLeft = () => {
+    clearInterval(lanRefreshTimer);
+    if (state.screen === "battle" || state.screen === "select") {
+      $("#modal-title").textContent = "MẤT KẾT NỐI";
+      $("#modal-sub").textContent = "Đối thủ đã rời khỏi trận đấu.";
+      $("#btn-resume").classList.add("hidden");
+      $("#battle-modal").classList.remove("hidden");
+      showScreen("battle");
+      state.paused = true;
+      state.matchOver = true;
+    } else {
+      setLobbyStatus("Đối thủ đã thoát", false);
+    }
+  };
+
+  net.onError = (msg) => setLobbyStatus(msg, false);
+  net.onData = handleNetData;
+}
+
+export function setupLobbyUI(hooks) {
+  netHooks = { ...netHooks, ...hooks };
+
+  $("#btn-lobby-back").addEventListener("click", () => {
+    audio.click();
+    clearInterval(lanRefreshTimer);
+    net.disconnect();
+    showScreen("menu");
+  });
+
+  $("#btn-lan-create").addEventListener("click", () => {
+    audio.click();
+    net.createRoom($("#lan-room-name").value.trim() || "Phòng Đấu LAN");
+  });
+
+  $("#btn-lan-refresh").addEventListener("click", () => {
+    audio.click();
+    net.listRooms();
+  });
+
+  $("#btn-lan-join").addEventListener("click", () => {
+    audio.click();
+    const code = $("#lan-join-code").value.trim();
+    if (code) net.joinRoom(code);
+  });
+
+  $$(".online-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      audio.click();
+      $$(".online-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const which = tab.dataset.otab;
+      $("#otab-p2p").classList.toggle("hidden", which !== "p2p");
+      $("#otab-server").classList.toggle("hidden", which !== "server");
+    });
+  });
+
+  $("#btn-p2p-offer").addEventListener("click", async () => {
+    audio.click();
+    setLobbyStatus("Đang tạo Mã Mời...", false);
+    try {
+      const code = await net.createP2POffer();
+      $("#p2p-offer-out").value = code;
+      setLobbyStatus("Đã tạo Mã Mời — Gửi cho bạn!", true);
+    } catch {
+      setLobbyStatus("Lỗi tạo WebRTC Offer", false);
+    }
+  });
+
+  $("#btn-copy-offer").addEventListener("click", () => {
+    navigator.clipboard?.writeText($("#p2p-offer-out").value);
+    audio.click();
+  });
+
+  $("#btn-p2p-answer").addEventListener("click", async () => {
+    audio.click();
+    const offer = $("#p2p-offer-in").value.trim();
+    if (!offer) return;
+    setLobbyStatus("Đang tạo Mã Trả Lời...", false);
+    try {
+      const ans = await net.acceptP2POfferAndCreateAnswer(offer);
+      $("#p2p-answer-out").value = ans;
+      setLobbyStatus("Đã tạo Answer — Gửi lại Host!", true);
+    } catch {
+      setLobbyStatus("Mã Offer không hợp lệ!", false);
+    }
+  });
+
+  $("#btn-copy-answer").addEventListener("click", () => {
+    navigator.clipboard?.writeText($("#p2p-answer-out").value);
+    audio.click();
+  });
+
+  $("#btn-p2p-connect").addEventListener("click", async () => {
+    audio.click();
+    const ans = $("#p2p-answer-in").value.trim();
+    if (!ans) return;
+    try {
+      await net.acceptP2PAnswer(ans);
+      setLobbyStatus("Đang thiết lập P2P...", true);
+    } catch {
+      setLobbyStatus("Mã Answer không hợp lệ!", false);
+    }
+  });
+
+  $("#btn-online-ws-connect").addEventListener("click", async () => {
+    audio.click();
+    const custom = $("#online-ws-url").value.trim() || null;
+    try {
+      await net.connectWs(custom);
+      setLobbyStatus("Đã kết nối Server Online", true);
+      $("#online-ws-actions").classList.remove("hidden");
+    } catch {
+      setLobbyStatus("Kết nối Server thất bại", false);
+    }
+  });
+
+  $("#btn-online-create").addEventListener("click", () => {
+    audio.click();
+    net.createRoom("Phòng Online");
+  });
+
+  $("#btn-online-join").addEventListener("click", () => {
+    audio.click();
+    const code = $("#online-join-code").value.trim();
+    if (code) net.joinRoom(code);
+  });
+}
+
+export function serializeFighter(f) {
+  return {
+    x: Math.round(f.x * 10) / 10,
+    y: Math.round(f.y * 10) / 10,
+    vx: Math.round(f.vx),
+    vy: Math.round(f.vy),
+    facing: f.facing,
+    hp: f.hp,
+    energy: Math.round(f.energy * 10) / 10,
+    state: f.state,
+    stateTime: f.stateTime,
+    animTime: f.animTime,
+    hitFlash: f.hitFlash,
+    comboCount: f.comboCount,
+  };
+}
+
+function applyFighterSnap(f, s) {
+  if (!f || !s) return;
+  if (s.hp < f.hp) {
+    vfx.spawnHitSparks(f.x, f.y - 58, "#fde047", 10, 300);
+    audio.hit(f.hp - s.hp >= 100);
+  }
+  f.x = s.x;
+  f.y = s.y;
+  f.vx = s.vx;
+  f.vy = s.vy;
+  f.facing = s.facing;
+  f.hp = s.hp;
+  f.energy = s.energy;
+  f.state = s.state;
+  f.stateTime = s.stateTime;
+  f.animTime = s.animTime;
+  f.hitFlash = s.hitFlash;
+  f.comboCount = s.comboCount;
+}
+
+function handleNetData(data) {
+  if (!data || !data.type) return;
+  switch (data.type) {
+    case "pick": {
+      if (net.role === "host") state.p2Idx = data.p2Idx;
+      else {
+        state.p1Idx = data.p1Idx;
+        state.arenaIdx = data.arenaIdx;
+        $$(".arena-pill").forEach((b, i) => b.classList.toggle("active", i === state.arenaIdx));
+      }
+      updateRosterSelectionUI();
+      break;
+    }
+    case "start_match": {
+      state.p1Idx = data.p1Idx;
+      state.p2Idx = data.p2Idx;
+      state.arenaIdx = data.arenaIdx;
+      if (data.hpScale !== undefined) state.hpScale = data.hpScale;
+      if (data.hpRegen !== undefined) state.hpRegen = data.hpRegen;
+      if (data.maxTime !== undefined) state.maxTime = data.maxTime;
+      netHooks.onStartMatch();
+      break;
+    }
+    case "to_select": {
+      $("#battle-modal").classList.add("hidden");
+      enterSelectScreen();
+      break;
+    }
+    case "request_rematch": {
+      if (net.role === "host") netHooks.onTriggerStartMatch();
+      break;
+    }
+    case "input": {
+      if (net.role === "host") {
+        const prev = state.remoteInput;
+        state.remoteInput = {
+          ...data.input,
+          jumpPressed: Boolean(data.input.jumpPressed || prev.jumpPressed),
+          dash: Boolean(data.input.dash || prev.dash),
+          melee: Boolean(data.input.melee || prev.melee),
+          attack: Boolean(data.input.attack || prev.attack),
+          skill1: Boolean(data.input.skill1 || prev.skill1),
+          skill2: Boolean(data.input.skill2 || prev.skill2),
+        };
+      }
+      break;
+    }
+    case "state": {
+      if (net.role !== "client" || !state.p1 || !state.p2) return;
+      applyFighterSnap(state.p1, data.p1);
+      applyFighterSnap(state.p2, data.p2);
+      state.timer = data.timer;
+      state.round = data.round;
+      state.p1Wins = data.p1Wins;
+      state.p2Wins = data.p2Wins;
+      state.roundPhase = data.roundPhase;
+      state.projectiles = (data.projectiles || []).map((pr) => ({
+        ...pr,
+        owner: pr.ownerSlot === 1 ? state.p1 : state.p2,
+      }));
+      $("#hud-round").textContent = `ROUND ${state.round}`;
+      netHooks.onRenderRoundPips();
+      if (data.announcer) showAnnouncer(data.announcer);
+      else hideAnnouncer();
+      if (data.roundPhase === "over" && !state.matchOver) {
+        netHooks.onFinishMatch(data.winnerSlot);
+      }
+      break;
+    }
+  }
+}
