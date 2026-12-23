@@ -68,6 +68,9 @@ SECRET_DATA = {
     "43": ("Đặc Nhiệm Raccoon: Đạn Bạc & Lựu Đạn", "gunfu"),
     "44": ("Y Chiến Đặc Nhiệm: Xung Điện Trị Liệu Phá", "gunfu"),
     "45": ("S.T.A.R.S: Railgun Hủy Diệt", "gunfu"),
+    "46": ("Bát Chỉ Cương Vô Địch: Lôi Phong Phá", "beam"),
+    "47": ("Quỷ Tộc Khai Ấn: Bạo Viêm Tửu Pháo", "storm"),
+    "48": ("Vũ Dã Lưu: Bách Hoa Thu Vũ Long", "slash"),
     "boss_mahoraga": ("Bát Ác Pháp Luân: Thích Ứng Tuyệt Diệt", "storm"),
 }
 
@@ -418,14 +421,17 @@ def process_fighter(meta):
 
 
 def main():
+    import sys
+    only_ids = set(sys.argv[1:])
     with open(ROSTER_PATH, "r", encoding="utf-8") as f:
         roster = json.load(f)
     for fighter in roster:
-        process_fighter(fighter)
+        if not only_ids or fighter["id"] in only_ids:
+            process_fighter(fighter)
     with open(ROSTER_PATH, "w", encoding="utf-8") as f:
         json.dump(roster, f, ensure_ascii=False, indent=2)
 
-    if os.path.exists(BOSS_PATH):
+    if os.path.exists(BOSS_PATH) and (not only_ids or "boss_mahoraga" in only_ids):
         with open(BOSS_PATH, "r", encoding="utf-8") as f:
             boss = json.load(f)
         process_fighter(boss)
