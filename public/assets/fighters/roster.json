@@ -60063,7 +60063,8 @@
         }
       ]
     },
-    "portrait": "assets/fighters/79_ada_taimanin/portrait.png"
+    "portrait": "assets/fighters/79_ada_taimanin/portrait.png",
+    "taimanin": true
   },
   {
     "id": "80",
@@ -60809,7 +60810,8 @@
         }
       ]
     },
-    "portrait": "assets/fighters/80_aco/portrait.png"
+    "portrait": "assets/fighters/80_aco/portrait.png",
+    "taimanin": true
   },
   {
     "id": "81",
@@ -61555,7 +61557,8 @@
         }
       ]
     },
-    "portrait": "assets/fighters/81_adelheid/portrait.png"
+    "portrait": "assets/fighters/81_adelheid/portrait.png",
+    "taimanin": true
   },
   {
     "id": "82",
@@ -62301,7 +62304,8 @@
         }
       ]
     },
-    "portrait": "assets/fighters/82_aina_winchester/portrait.png"
+    "portrait": "assets/fighters/82_aina_winchester/portrait.png",
+    "taimanin": true
   },
   {
     "id": "83",
@@ -63047,7 +63051,8 @@
         }
       ]
     },
-    "portrait": "assets/fighters/83_aisawa_ao/portrait.png"
+    "portrait": "assets/fighters/83_aisawa_ao/portrait.png",
+    "taimanin": true
   },
   {
     "id": "84",
@@ -63793,7 +63798,8 @@
         }
       ]
     },
-    "portrait": "assets/fighters/84_aishu_hebiko/portrait.png"
+    "portrait": "assets/fighters/84_aishu_hebiko/portrait.png",
+    "taimanin": true
   },
   {
     "id": "85",
@@ -64539,7 +64545,8 @@
           "anchorY": 236
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "86",
@@ -65285,7 +65292,8 @@
           "anchorY": 339
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "87",
@@ -66031,7 +66039,8 @@
           "anchorY": 312
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "88",
@@ -66777,7 +66786,8 @@
           "anchorY": 262
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "89",
@@ -67523,7 +67533,8 @@
           "anchorY": 302
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "90",
@@ -68269,7 +68280,8 @@
           "anchorY": 302
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "91",
@@ -69015,7 +69027,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "92",
@@ -69761,7 +69774,8 @@
           "anchorY": 300
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "93",
@@ -70507,7 +70521,8 @@
           "anchorY": 336
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "94",
@@ -71253,7 +71268,8 @@
           "anchorY": 267
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "95",
@@ -71999,7 +72015,8 @@
           "anchorY": 323
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "96",
@@ -72745,7 +72762,8 @@
           "anchorY": 310
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "97",
@@ -73491,7 +73509,8 @@
           "anchorY": 332
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "98",
@@ -74237,7 +74256,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "99",
@@ -74983,7 +75003,8 @@
           "anchorY": 316
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "100",
@@ -75729,7 +75750,8 @@
           "anchorY": 334
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "101",
@@ -76475,7 +76497,8 @@
           "anchorY": 306
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "102",
@@ -77221,7 +77244,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "103",
@@ -77967,7 +77991,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "104",
@@ -78713,7 +78738,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "105",
@@ -79459,7 +79485,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "106",
@@ -80205,7 +80232,8 @@
           "anchorY": 329
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "107",
@@ -80951,7 +80979,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "108",
@@ -81697,7 +81726,8 @@
           "anchorY": 334
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "109",
@@ -82443,7 +82473,8 @@
           "anchorY": 298
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "110",
@@ -83189,7 +83220,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "111",
@@ -83935,7 +83967,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "112",
@@ -84681,7 +84714,8 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "113",
@@ -85427,7 +85461,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "114",
@@ -86173,7 +86208,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "115",
@@ -86919,7 +86955,8 @@
           "anchorY": 310
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "116",
@@ -87665,7 +87702,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "117",
@@ -88411,7 +88449,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "118",
@@ -89157,7 +89196,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "119",
@@ -89903,7 +89943,8 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "120",
@@ -90649,7 +90690,8 @@
           "anchorY": 348
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "121",
@@ -91395,7 +91437,8 @@
           "anchorY": 313
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "122",
@@ -92141,7 +92184,8 @@
           "anchorY": 300
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "123",
@@ -92887,7 +92931,8 @@
           "anchorY": 310
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "124",
@@ -93633,7 +93678,8 @@
           "anchorY": 338
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "125",
@@ -94379,7 +94425,8 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "126",
@@ -95125,7 +95172,8 @@
           "anchorY": 302
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "127",
@@ -95871,7 +95919,8 @@
           "anchorY": 310
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "128",
@@ -96617,7 +96666,8 @@
           "anchorY": 329
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "129",
@@ -97363,7 +97413,8 @@
           "anchorY": 334
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "130",
@@ -98109,7 +98160,8 @@
           "anchorY": 316
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "131",
@@ -98855,7 +98907,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "132",
@@ -99601,7 +99654,8 @@
           "anchorY": 332
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "133",
@@ -100347,7 +100401,8 @@
           "anchorY": 323
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "134",
@@ -101093,7 +101148,8 @@
           "anchorY": 318
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "135",
@@ -101839,7 +101895,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "136",
@@ -102585,7 +102642,8 @@
           "anchorY": 329
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "137",
@@ -103331,7 +103389,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "138",
@@ -104077,7 +104136,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "139",
@@ -104823,7 +104883,8 @@
           "anchorY": 332
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "140",
@@ -105569,7 +105630,8 @@
           "anchorY": 335
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "141",
@@ -106315,7 +106377,8 @@
           "anchorY": 333
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "142",
@@ -107061,7 +107124,8 @@
           "anchorY": 334
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "143",
@@ -107807,7 +107871,8 @@
           "anchorY": 334
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "144",
@@ -108553,7 +108618,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "145",
@@ -109299,7 +109365,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "146",
@@ -110045,7 +110112,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "147",
@@ -110791,7 +110859,8 @@
           "anchorY": 318
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "148",
@@ -111537,7 +111606,8 @@
           "anchorY": 302
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "149",
@@ -112283,7 +112353,8 @@
           "anchorY": 313
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "150",
@@ -113029,7 +113100,8 @@
           "anchorY": 325
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "151",
@@ -113775,7 +113847,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "152",
@@ -114521,7 +114594,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "153",
@@ -115267,7 +115341,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "154",
@@ -116013,7 +116088,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "155",
@@ -116759,7 +116835,8 @@
           "anchorY": 304
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "156",
@@ -117505,7 +117582,8 @@
           "anchorY": 308
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "157",
@@ -118251,7 +118329,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "158",
@@ -118997,7 +119076,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "159",
@@ -119743,7 +119823,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "160",
@@ -120489,7 +120570,8 @@
           "anchorY": 329
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "161",
@@ -121235,7 +121317,8 @@
           "anchorY": 296
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "162",
@@ -121981,7 +122064,8 @@
           "anchorY": 316
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "163",
@@ -122727,7 +122811,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "164",
@@ -123473,7 +123558,8 @@
           "anchorY": 304
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "165",
@@ -124219,7 +124305,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "166",
@@ -124965,7 +125052,8 @@
           "anchorY": 345
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "167",
@@ -125711,7 +125799,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "168",
@@ -126457,7 +126546,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "169",
@@ -127203,7 +127293,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "170",
@@ -127949,7 +128040,8 @@
           "anchorY": 312
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "171",
@@ -128695,7 +128787,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "172",
@@ -129441,7 +129534,8 @@
           "anchorY": 312
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "173",
@@ -130187,7 +130281,8 @@
           "anchorY": 310
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "174",
@@ -130933,7 +131028,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "175",
@@ -131679,7 +131775,8 @@
           "anchorY": 316
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "176",
@@ -132425,7 +132522,8 @@
           "anchorY": 318
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "177",
@@ -133171,7 +133269,8 @@
           "anchorY": 284
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "178",
@@ -133917,7 +134016,8 @@
           "anchorY": 292
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "179",
@@ -134663,7 +134763,8 @@
           "anchorY": 317
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "180",
@@ -135409,7 +135510,8 @@
           "anchorY": 316
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "181",
@@ -136155,7 +136257,8 @@
           "anchorY": 304
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "182",
@@ -136901,7 +137004,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "183",
@@ -137647,7 +137751,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "184",
@@ -138393,7 +138498,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "185",
@@ -139139,7 +139245,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "186",
@@ -139885,7 +139992,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "187",
@@ -140631,7 +140739,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "188",
@@ -141377,7 +141486,8 @@
           "anchorY": 306
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "189",
@@ -142123,7 +142233,8 @@
           "anchorY": 322
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "190",
@@ -142869,7 +142980,8 @@
           "anchorY": 308
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "191",
@@ -143615,7 +143727,8 @@
           "anchorY": 302
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "192",
@@ -144361,7 +144474,8 @@
           "anchorY": 304
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "193",
@@ -145107,7 +145221,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "194",
@@ -145853,7 +145968,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "195",
@@ -146599,7 +146715,8 @@
           "anchorY": 312
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "196",
@@ -147345,7 +147462,8 @@
           "anchorY": 332
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "197",
@@ -148091,7 +148209,8 @@
           "anchorY": 304
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "198",
@@ -148837,7 +148956,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "199",
@@ -149583,7 +149703,8 @@
           "anchorY": 260
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "200",
@@ -150329,7 +150450,8 @@
           "anchorY": 336
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "201",
@@ -151075,7 +151197,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "202",
@@ -151821,7 +151944,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "203",
@@ -152567,7 +152691,8 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "204",
@@ -153313,7 +153438,8 @@
           "anchorY": 234
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "205",
@@ -154059,7 +154185,8 @@
           "anchorY": 353
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "206",
@@ -154805,7 +154932,8 @@
           "anchorY": 238
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "207",
@@ -155551,7 +155679,8 @@
           "anchorY": 298
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "208",
@@ -156297,7 +156426,8 @@
           "anchorY": 310
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "209",
@@ -157043,7 +157173,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "210",
@@ -157789,7 +157920,8 @@
           "anchorY": 316
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "211",
@@ -158535,7 +158667,8 @@
           "anchorY": 306
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "212",
@@ -159281,7 +159414,8 @@
           "anchorY": 300
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "213",
@@ -160027,7 +160161,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "214",
@@ -160773,7 +160908,8 @@
           "anchorY": 222
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "215",
@@ -161519,7 +161655,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "216",
@@ -162265,7 +162402,8 @@
           "anchorY": 324
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "217",
@@ -163011,7 +163149,8 @@
           "anchorY": 306
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "218",
@@ -163757,7 +163896,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "219",
@@ -164503,7 +164643,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "220",
@@ -165249,7 +165390,8 @@
           "anchorY": 217
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "221",
@@ -165995,7 +166137,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "222",
@@ -166741,7 +166884,8 @@
           "anchorY": 304
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "223",
@@ -167487,7 +167631,8 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "224",
@@ -168233,7 +168378,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "225",
@@ -168979,7 +169125,8 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "226",
@@ -169725,7 +169872,8 @@
           "anchorY": 320
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "227",
@@ -170471,7 +170619,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "228",
@@ -171217,7 +171366,8 @@
           "anchorY": 328
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "229",
@@ -171963,7 +172113,8 @@
           "anchorY": 325
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "230",
@@ -172709,7 +172860,8 @@
           "anchorY": 327
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "231",
@@ -173455,7 +173607,8 @@
           "anchorY": 326
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "232",
@@ -174201,7 +174354,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "233",
@@ -174947,7 +175101,8 @@
           "anchorY": 340
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "234",
@@ -175693,7 +175848,8 @@
           "anchorY": 330
         }
       ]
-    }
+    },
+    "taimanin": true
   },
   {
     "id": "235",
@@ -176439,6 +176595,7 @@
           "anchorY": 314
         }
       ]
-    }
+    },
+    "taimanin": true
   }
 ]

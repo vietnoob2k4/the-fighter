@@ -742,5 +742,6 @@
       }
     ]
   },
-  "portrait": "assets/fighters/79_ada_taimanin/portrait.png"
+  "portrait": "assets/fighters/79_ada_taimanin/portrait.png",
+  "taimanin": true
 }

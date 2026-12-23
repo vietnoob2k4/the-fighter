@@ -87,7 +87,7 @@ export function formatKeyCode(code) {
     .replace("Numpad0", "Num0");
 }
 
-export function setupInput({ onTogglePause, onStartMatch }) {
+export function setupInput({ onTogglePause, onStartMatch, onToggleSecretRoster }) {
   const resolveCode = (e) => {
     if (e.code) return e.code;
     const k = (e.key || "").toLowerCase();
@@ -107,10 +107,17 @@ export function setupInput({ onTogglePause, onStartMatch }) {
   };
 
   window.addEventListener("keydown", (e) => {
+    const code = resolveCode(e);
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (code === "KeyN" || (e.key || "").toLowerCase() === "n")) {
+      e.preventDefault();
+      e.stopPropagation();
+      onToggleSecretRoster?.();
+      return;
+    }
+
     const tag = document.activeElement?.tagName;
     if (state.screen !== "battle" && (tag === "INPUT" || tag === "TEXTAREA")) return;
 
-    const code = resolveCode(e);
     if (rebindHandler) {
       e.preventDefault();
       const cb = rebindHandler;

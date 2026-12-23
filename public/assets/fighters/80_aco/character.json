@@ -742,5 +742,6 @@
       }
     ]
   },
-  "portrait": "assets/fighters/80_aco/portrait.png"
+  "portrait": "assets/fighters/80_aco/portrait.png",
+  "taimanin": true
 }

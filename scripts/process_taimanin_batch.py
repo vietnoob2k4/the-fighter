@@ -133,6 +133,7 @@ def process_one_taimanin(b: dict) -> dict:
         "speed": derived["speed"],
         "power": derived["power"],
         "ranged": derived["ranged"],
+        "taimanin": True,
         "skills": derived["skills"],
         "secretStyle": b["secretStyle"],
         "folder": f"assets/fighters/{folder_name}",

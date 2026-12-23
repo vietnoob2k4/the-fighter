@@ -177,32 +177,77 @@ export function ensureFightersLoaded(metas) {
   return Promise.all(unique);
 }
 
+function applyRosterFilter() {
+  const q = ($("#roster-search")?.value || "").trim().toLowerCase();
+  $$(".roster-card").forEach((card) => {
+    const match =
+      !q ||
+      card.dataset.searchName.includes(q) ||
+      card.dataset.searchArch.includes(q) ||
+      card.dataset.searchId.includes(q);
+    card.classList.toggle("hidden", !match);
+  });
+}
+
+function applyRosterVisibility() {
+  state.roster = state.taimaninUnlocked
+    ? [...state.fullRoster]
+    : state.fullRoster.filter((f) => !f.taimanin);
+
+  if (state.p1Idx >= state.roster.length) state.p1Idx = 0;
+  if (state.p2Idx >= state.roster.length) state.p2Idx = Math.min(1, state.roster.length - 1);
+
+  const count = state.roster.length;
+  const badge = $(".badge-top");
+  if (badge) badge.textContent = `${count} NHÂN VẬT • TOP-DOWN ARENA • 60 FPS`;
+  const search = $("#roster-search");
+  if (search) search.placeholder = `🔍 Tìm nhân vật (${count})...`;
+}
+
+let toastTimer = null;
+function showSecretToast(msg) {
+  const el = $("#secret-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+export function toggleTaimaninRoster() {
+  if (!state.fullRoster.length) return false;
+  state.taimaninUnlocked = !state.taimaninUnlocked;
+  applyRosterVisibility();
+  buildRosterGrid();
+  applyRosterFilter();
+  updateRosterSelectionUI();
+  audio.powerup();
+  const hiddenCount = state.fullRoster.filter((f) => f.taimanin).length;
+  showSecretToast(
+    state.taimaninUnlocked
+      ? `🔓 Đã mở khóa ${hiddenCount} nhân vật Taimanin! (Tổng: ${state.roster.length})`
+      : `🔒 Đã ẩn nhân vật Taimanin (Tổng: ${state.roster.length})`
+  );
+  return state.taimaninUnlocked;
+}
+
 export async function loadRoster() {
   const res = await fetch("assets/fighters/roster.json");
-  state.roster = await res.json();
+  state.fullRoster = await res.json();
 
   try {
     const bRes = await fetch("assets/fighters/boss.json");
     if (bRes.ok) state.bossMeta = await bRes.json();
   } catch {}
 
+  applyRosterVisibility();
   buildRosterGrid();
   buildArenaPills();
   updateRosterSelectionUI();
 
-  $("#roster-search")?.addEventListener("input", (e) => {
-    const q = (e.target.value || "").trim().toLowerCase();
-    $$(".roster-card").forEach((card) => {
-      const match =
-        !q ||
-        card.dataset.searchName.includes(q) ||
-        card.dataset.searchArch.includes(q) ||
-        card.dataset.searchId.includes(q);
-      card.classList.toggle("hidden", !match);
-    });
-  });
+  $("#roster-search")?.addEventListener("input", applyRosterFilter);
 
-  // Preload default P1 & P2 immediately while leaving the remaining 233 lazy-loaded on demand
+  // Preload default P1 & P2 immediately while leaving the remaining lazy-loaded on demand
   await ensureFightersLoaded([state.roster[state.p1Idx], state.roster[state.p2Idx]]);
 }
 

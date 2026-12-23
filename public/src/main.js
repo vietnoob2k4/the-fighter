@@ -21,6 +21,7 @@ import {
   loadRoster,
   renderSelectPreviews,
   setPickTarget,
+  toggleTaimaninRoster,
   updateRosterSelectionUI,
 } from "./ui/select.js";
 import {
@@ -927,6 +928,7 @@ function loop(now) {
 setupInput({
   onTogglePause: () => togglePause(),
   onStartMatch: triggerStartMatch,
+  onToggleSecretRoster: () => toggleTaimaninRoster(),
 });
 setupTouchControls();
 setupUI();

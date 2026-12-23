@@ -742,5 +742,6 @@
       }
     ]
   },
-  "portrait": "assets/fighters/84_aishu_hebiko/portrait.png"
+  "portrait": "assets/fighters/84_aishu_hebiko/portrait.png",
+  "taimanin": true
 }
