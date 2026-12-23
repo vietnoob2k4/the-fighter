@@ -24,7 +24,7 @@
         "w": 161,
         "h": 213,
         "anchorX": 77.8,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 169,
@@ -32,7 +32,7 @@
         "w": 159,
         "h": 213,
         "anchorX": 75.5,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 332,
@@ -40,7 +40,7 @@
         "w": 160,
         "h": 213,
         "anchorX": 76.9,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 496,
@@ -48,7 +48,7 @@
         "w": 333,
         "h": 213,
         "anchorX": 164.1,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 833,
@@ -56,7 +56,7 @@
         "w": 158,
         "h": 213,
         "anchorX": 75.9,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 995,
@@ -64,15 +64,15 @@
         "w": 332,
         "h": 213,
         "anchorX": 163.2,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 1331,
         "y": 4,
         "w": 330,
         "h": 213,
-        "anchorX": 162.0,
-        "anchorY": 213.0
+        "anchorX": 162,
+        "anchorY": 213
       },
       {
         "x": 1665,
@@ -80,7 +80,7 @@
         "w": 160,
         "h": 213,
         "anchorX": 77.6,
-        "anchorY": 213.0
+        "anchorY": 213
       },
       {
         "x": 1829,
@@ -88,7 +88,7 @@
         "w": 159,
         "h": 212,
         "anchorX": 75.3,
-        "anchorY": 212.0
+        "anchorY": 212
       }
     ],
     "run": [
@@ -98,7 +98,7 @@
         "w": 231,
         "h": 179,
         "anchorX": 103.7,
-        "anchorY": 179.0
+        "anchorY": 179
       },
       {
         "x": 239,
@@ -106,15 +106,15 @@
         "w": 212,
         "h": 181,
         "anchorX": 101.5,
-        "anchorY": 181.0
+        "anchorY": 181
       },
       {
         "x": 455,
         "y": 221,
         "w": 170,
         "h": 182,
-        "anchorX": 99.0,
-        "anchorY": 182.0
+        "anchorX": 99,
+        "anchorY": 182
       },
       {
         "x": 629,
@@ -122,7 +122,7 @@
         "w": 176,
         "h": 182,
         "anchorX": 100.6,
-        "anchorY": 182.0
+        "anchorY": 182
       },
       {
         "x": 809,
@@ -130,7 +130,7 @@
         "w": 220,
         "h": 178,
         "anchorX": 98.5,
-        "anchorY": 178.0
+        "anchorY": 178
       },
       {
         "x": 1033,
@@ -138,7 +138,7 @@
         "w": 230,
         "h": 177,
         "anchorX": 115.8,
-        "anchorY": 177.0
+        "anchorY": 177
       },
       {
         "x": 1267,
@@ -146,7 +146,7 @@
         "w": 222,
         "h": 178,
         "anchorX": 97.3,
-        "anchorY": 178.0
+        "anchorY": 178
       },
       {
         "x": 1493,
@@ -154,7 +154,7 @@
         "w": 205,
         "h": 178,
         "anchorX": 93.7,
-        "anchorY": 178.0
+        "anchorY": 178
       }
     ],
     "melee": [
@@ -163,8 +163,8 @@
         "y": 221,
         "w": 131,
         "h": 181,
-        "anchorX": 67.0,
-        "anchorY": 181.0
+        "anchorX": 67,
+        "anchorY": 181
       },
       {
         "x": 1837,
@@ -172,7 +172,7 @@
         "w": 189,
         "h": 176,
         "anchorX": 68.1,
-        "anchorY": 176.0
+        "anchorY": 176
       },
       {
         "x": 4,
@@ -180,7 +180,7 @@
         "w": 187,
         "h": 176,
         "anchorX": 89.2,
-        "anchorY": 176.0
+        "anchorY": 176
       },
       {
         "x": 195,
@@ -188,7 +188,7 @@
         "w": 219,
         "h": 189,
         "anchorX": 88.7,
-        "anchorY": 189.0
+        "anchorY": 189
       },
       {
         "x": 418,
@@ -196,15 +196,15 @@
         "w": 226,
         "h": 181,
         "anchorX": 113.3,
-        "anchorY": 181.0
+        "anchorY": 181
       },
       {
         "x": 648,
         "y": 407,
         "w": 335,
         "h": 193,
-        "anchorX": 172.0,
-        "anchorY": 193.0
+        "anchorX": 172,
+        "anchorY": 193
       },
       {
         "x": 987,
@@ -212,7 +212,7 @@
         "w": 133,
         "h": 182,
         "anchorX": 68.1,
-        "anchorY": 182.0
+        "anchorY": 182
       }
     ],
     "attack": [
@@ -222,7 +222,7 @@
         "w": 188,
         "h": 176,
         "anchorX": 93.5,
-        "anchorY": 176.0
+        "anchorY": 176
       },
       {
         "x": 1316,
@@ -230,7 +230,7 @@
         "w": 205,
         "h": 166,
         "anchorX": 98.9,
-        "anchorY": 166.0
+        "anchorY": 166
       },
       {
         "x": 1525,
@@ -238,7 +238,7 @@
         "w": 252,
         "h": 190,
         "anchorX": 99.3,
-        "anchorY": 190.0
+        "anchorY": 190
       },
       {
         "x": 4,
@@ -246,7 +246,7 @@
         "w": 271,
         "h": 170,
         "anchorX": 96.4,
-        "anchorY": 170.0
+        "anchorY": 170
       },
       {
         "x": 279,
@@ -254,15 +254,15 @@
         "w": 255,
         "h": 197,
         "anchorX": 103.1,
-        "anchorY": 197.0
+        "anchorY": 197
       },
       {
         "x": 538,
         "y": 604,
         "w": 239,
         "h": 185,
-        "anchorX": 92.0,
-        "anchorY": 185.0
+        "anchorX": 92,
+        "anchorY": 185
       },
       {
         "x": 781,
@@ -270,7 +270,7 @@
         "w": 176,
         "h": 188,
         "anchorX": 102.5,
-        "anchorY": 188.0
+        "anchorY": 188
       },
       {
         "x": 961,
@@ -278,7 +278,7 @@
         "w": 131,
         "h": 182,
         "anchorX": 68.3,
-        "anchorY": 182.0
+        "anchorY": 182
       }
     ],
     "skill1": [
@@ -288,7 +288,7 @@
         "w": 268,
         "h": 139,
         "anchorX": 166.7,
-        "anchorY": 139.0
+        "anchorY": 139
       },
       {
         "x": 1368,
@@ -296,7 +296,7 @@
         "w": 173,
         "h": 190,
         "anchorX": 93.5,
-        "anchorY": 190.0
+        "anchorY": 190
       },
       {
         "x": 1545,
@@ -304,7 +304,7 @@
         "w": 219,
         "h": 197,
         "anchorX": 107.5,
-        "anchorY": 197.0
+        "anchorY": 197
       },
       {
         "x": 1768,
@@ -312,15 +312,15 @@
         "w": 216,
         "h": 182,
         "anchorX": 109.4,
-        "anchorY": 182.0
+        "anchorY": 182
       },
       {
         "x": 4,
         "y": 805,
         "w": 193,
         "h": 170,
-        "anchorX": 84.0,
-        "anchorY": 170.0
+        "anchorX": 84,
+        "anchorY": 170
       },
       {
         "x": 201,
@@ -328,7 +328,7 @@
         "w": 211,
         "h": 153,
         "anchorX": 102.4,
-        "anchorY": 153.0
+        "anchorY": 153
       },
       {
         "x": 416,
@@ -336,15 +336,15 @@
         "w": 195,
         "h": 126,
         "anchorX": 100.3,
-        "anchorY": 126.0
+        "anchorY": 126
       },
       {
         "x": 615,
         "y": 805,
         "w": 127,
         "h": 182,
-        "anchorX": 66.0,
-        "anchorY": 182.0
+        "anchorX": 66,
+        "anchorY": 182
       }
     ],
     "skill2": [
@@ -354,7 +354,7 @@
         "w": 134,
         "h": 135,
         "anchorX": 77.8,
-        "anchorY": 135.0
+        "anchorY": 135
       },
       {
         "x": 884,
@@ -362,7 +362,7 @@
         "w": 181,
         "h": 198,
         "anchorX": 117.9,
-        "anchorY": 198.0
+        "anchorY": 198
       },
       {
         "x": 1069,
@@ -370,7 +370,7 @@
         "w": 191,
         "h": 179,
         "anchorX": 126.6,
-        "anchorY": 179.0
+        "anchorY": 179
       },
       {
         "x": 1264,
@@ -378,15 +378,15 @@
         "w": 248,
         "h": 186,
         "anchorX": 130.5,
-        "anchorY": 186.0
+        "anchorY": 186
       },
       {
         "x": 1516,
         "y": 805,
         "w": 230,
         "h": 199,
-        "anchorX": 116.0,
-        "anchorY": 199.0
+        "anchorX": 116,
+        "anchorY": 199
       },
       {
         "x": 1750,
@@ -394,7 +394,7 @@
         "w": 211,
         "h": 179,
         "anchorX": 108.8,
-        "anchorY": 179.0
+        "anchorY": 179
       },
       {
         "x": 4,
@@ -402,15 +402,15 @@
         "w": 182,
         "h": 129,
         "anchorX": 87.7,
-        "anchorY": 129.0
+        "anchorY": 129
       },
       {
         "x": 190,
         "y": 1008,
         "w": 129,
         "h": 182,
-        "anchorX": 67.0,
-        "anchorY": 182.0
+        "anchorX": 67,
+        "anchorY": 182
       }
     ],
     "victory": [
@@ -420,15 +420,15 @@
         "w": 159,
         "h": 206,
         "anchorX": 76.4,
-        "anchorY": 206.0
+        "anchorY": 206
       },
       {
         "x": 486,
         "y": 1008,
         "w": 114,
         "h": 204,
-        "anchorX": 54.0,
-        "anchorY": 204.0
+        "anchorX": 54,
+        "anchorY": 204
       },
       {
         "x": 604,
@@ -436,7 +436,7 @@
         "w": 158,
         "h": 200,
         "anchorX": 73.6,
-        "anchorY": 200.0
+        "anchorY": 200
       },
       {
         "x": 766,
@@ -444,7 +444,7 @@
         "w": 129,
         "h": 203,
         "anchorX": 66.6,
-        "anchorY": 203.0
+        "anchorY": 203
       },
       {
         "x": 899,
@@ -452,7 +452,7 @@
         "w": 163,
         "h": 198,
         "anchorX": 75.1,
-        "anchorY": 198.0
+        "anchorY": 198
       },
       {
         "x": 1066,
@@ -460,7 +460,7 @@
         "w": 124,
         "h": 204,
         "anchorX": 54.6,
-        "anchorY": 204.0
+        "anchorY": 204
       },
       {
         "x": 1194,
@@ -468,7 +468,7 @@
         "w": 116,
         "h": 204,
         "anchorX": 47.4,
-        "anchorY": 204.0
+        "anchorY": 204
       },
       {
         "x": 1314,
@@ -476,7 +476,7 @@
         "w": 158,
         "h": 205,
         "anchorX": 74.9,
-        "anchorY": 205.0
+        "anchorY": 205
       },
       {
         "x": 1476,
@@ -484,7 +484,7 @@
         "w": 96,
         "h": 96,
         "anchorX": 47.5,
-        "anchorY": 96.0
+        "anchorY": 96
       }
     ],
     "secret": [
@@ -748,5 +748,6 @@
   },
   "secretAtlas": "assets/fighters/32_yamato/ult_atlas.png",
   "secretStyle": "storm",
-  "folder": "assets/fighters/32_yamato"
+  "folder": "assets/fighters/32_yamato",
+  "portrait": "assets/fighters/32_yamato/portrait.png"
 }

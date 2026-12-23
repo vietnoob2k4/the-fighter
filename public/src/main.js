@@ -16,6 +16,7 @@ import { applyBrState, startBattleRoyale, updateBattleRoyale } from "./modes/bat
 import { startBossRaid, updateBossRaid } from "./modes/bossRaid.js";
 import {
   broadcastBrConfig,
+  ensureFightersLoaded,
   enterSelectScreen,
   loadRoster,
   renderSelectPreviews,
@@ -300,7 +301,7 @@ function triggerStartMatch() {
   startMatch();
 }
 
-function startMatch() {
+async function startMatch() {
   $("#br-leaderboard").classList.add("hidden");
   $("#modal-card").classList.remove("wide");
 
@@ -319,6 +320,7 @@ function startMatch() {
 
   const f1 = state.roster[state.p1Idx];
   const f2 = state.roster[state.p2Idx];
+  await ensureFightersLoaded([f1, f2]);
   const regenRate = state.hpRegen ? 25 : 0;
   const arena = ARENAS[state.arenaIdx];
   const arenaW = getArenaWidth(arena);

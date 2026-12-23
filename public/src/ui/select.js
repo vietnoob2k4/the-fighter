@@ -124,6 +124,59 @@ export function appendNetChat(sender, text) {
   log.scrollTop = log.scrollHeight;
 }
 
+const loadingFighters = new Map();
+
+export function ensureFighterLoaded(meta) {
+  if (!meta) return Promise.resolve();
+  const hasBase = state.images.has(meta.id);
+  const hasUlt = !meta.secretAtlas || state.ultImages.has(meta.id);
+  if (hasBase && hasUlt) return Promise.resolve();
+  if (loadingFighters.has(meta.id)) return loadingFighters.get(meta.id);
+
+  const p = new Promise((resolve) => {
+    let pending = (hasBase ? 0 : 1) + (hasUlt ? 0 : 1);
+    const done = () => {
+      pending -= 1;
+      if (pending <= 0) {
+        loadingFighters.delete(meta.id);
+        resolve();
+      }
+    };
+    if (!hasBase) {
+      const img = new Image();
+      img.onload = () => {
+        state.images.set(meta.id, img);
+        done();
+      };
+      img.onerror = done;
+      img.src = meta.atlas;
+    }
+    if (!hasUlt) {
+      const uImg = new Image();
+      uImg.onload = () => {
+        state.ultImages.set(meta.id, uImg);
+        done();
+      };
+      uImg.onerror = done;
+      uImg.src = meta.secretAtlas;
+    }
+  });
+  loadingFighters.set(meta.id, p);
+  return p;
+}
+
+export function ensureFightersLoaded(metas) {
+  const unique = [];
+  const seen = new Set();
+  for (const m of metas || []) {
+    if (m && !seen.has(m.id)) {
+      seen.add(m.id);
+      unique.push(ensureFighterLoaded(m));
+    }
+  }
+  return Promise.all(unique);
+}
+
 export async function loadRoster() {
   const res = await fetch("assets/fighters/roster.json");
   state.roster = await res.json();
@@ -133,42 +186,24 @@ export async function loadRoster() {
     if (bRes.ok) state.bossMeta = await bRes.json();
   } catch {}
 
-  const toLoad = [...state.roster];
-  if (state.bossMeta) toLoad.push(state.bossMeta);
-
-  await Promise.all(
-    toLoad.map(
-      (f) =>
-        new Promise((resolve) => {
-          let pending = f.secretAtlas ? 2 : 1;
-          const done = () => {
-            pending -= 1;
-            if (pending <= 0) resolve();
-          };
-          const img = new Image();
-          img.onload = () => {
-            state.images.set(f.id, img);
-            done();
-          };
-          img.onerror = done;
-          img.src = f.atlas;
-
-          if (f.secretAtlas) {
-            const uImg = new Image();
-            uImg.onload = () => {
-              state.ultImages.set(f.id, uImg);
-              done();
-            };
-            uImg.onerror = done;
-            uImg.src = f.secretAtlas;
-          }
-        })
-    )
-  );
-
   buildRosterGrid();
   buildArenaPills();
   updateRosterSelectionUI();
+
+  $("#roster-search")?.addEventListener("input", (e) => {
+    const q = (e.target.value || "").trim().toLowerCase();
+    $$(".roster-card").forEach((card) => {
+      const match =
+        !q ||
+        card.dataset.searchName.includes(q) ||
+        card.dataset.searchArch.includes(q) ||
+        card.dataset.searchId.includes(q);
+      card.classList.toggle("hidden", !match);
+    });
+  });
+
+  // Preload default P1 & P2 immediately while leaving the remaining 233 lazy-loaded on demand
+  await ensureFightersLoaded([state.roster[state.p1Idx], state.roster[state.p2Idx]]);
 }
 
 function buildRosterGrid() {
@@ -178,24 +213,28 @@ function buildRosterGrid() {
     const card = document.createElement("div");
     card.className = "roster-card";
     card.dataset.idx = idx;
+    card.dataset.searchName = (f.name || "").toLowerCase();
+    card.dataset.searchArch = (f.archetype || "").toLowerCase();
+    card.dataset.searchId = String(f.id || "");
 
     const badges = document.createElement("div");
     badges.className = "card-badges";
     card.appendChild(badges);
 
-    const cv = document.createElement("canvas");
-    cv.width = 96;
-    cv.height = 96;
-    const ctx = cv.getContext("2d");
-    const frame = f.animations.idle[0];
-    const img = state.images.get(f.id);
-    if (frame && img) {
-      const scale = Math.min(82 / frame.w, 82 / frame.h);
-      const dw = frame.w * scale;
-      const dh = frame.h * scale;
-      ctx.drawImage(img, frame.x, frame.y, frame.w, frame.h, (96 - dw) / 2, 92 - dh, dw, dh);
+    if (f.portrait) {
+      const thumb = document.createElement("img");
+      thumb.className = "roster-thumb";
+      thumb.loading = "lazy";
+      thumb.decoding = "async";
+      thumb.alt = f.name;
+      thumb.src = f.portrait;
+      card.appendChild(thumb);
+    } else {
+      const cv = document.createElement("canvas");
+      cv.width = 96;
+      cv.height = 96;
+      card.appendChild(cv);
     }
-    card.appendChild(cv);
 
     const name = document.createElement("div");
     name.className = "roster-card-name";
@@ -282,12 +321,15 @@ export function updateRosterSelectionUI() {
     }
   });
 
-  fillPreviewPanel(1, state.roster[state.p1Idx]);
+  const p1Meta = state.roster[state.p1Idx];
+  fillPreviewPanel(1, p1Meta);
+  ensureFighterLoaded(p1Meta);
   const p2Meta =
     state.mode === "boss" && !state.bossCoop && state.bossMeta
       ? state.bossMeta
       : state.roster[state.p2Idx];
   fillPreviewPanel(2, p2Meta);
+  ensureFighterLoaded(p2Meta);
 }
 
 function fillPreviewPanel(slot, meta) {

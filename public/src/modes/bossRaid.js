@@ -4,10 +4,11 @@ import { checkHit, updateProjectiles } from "../engine/combat.js";
 import { Fighter } from "../entities/fighter.js";
 import { readPlayerInput } from "../input/input.js";
 import { resetMapObjects, updateMapObjects } from "../engine/mapObjects.js";
+import { ensureFightersLoaded } from "../ui/select.js";
 import { $, arenaRenderer, hideAnnouncer, showAnnouncer, showScreen, state, vfx } from "../core/state.js";
 import { recordMatchResult } from "../core/storage.js";
 
-export function startBossRaid() {
+export async function startBossRaid() {
   if (!state.bossMeta) return;
   state.bossHeroes = [];
   state.projectiles = [];
@@ -22,6 +23,20 @@ export function startBossRaid() {
   const midY = (TOP_WALL_H + arenaH) * 0.5;
 
   const f1 = state.roster[state.p1Idx];
+  const f2 = state.bossCoop ? state.roster[state.p2Idx] : null;
+  const used = new Set([state.p1Idx]);
+  if (state.bossCoop) used.add(state.p2Idx);
+  const pool = state.roster.map((_, i) => i).filter((i) => !used.has(i));
+  const allyMetas = [];
+  for (let a = 0; a < state.bossAiAllies; a++) {
+    const idx = pool.length
+      ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
+      : Math.floor(Math.random() * state.roster.length);
+    allyMetas.push(state.roster[idx]);
+  }
+
+  await ensureFightersLoaded([f1, f2, state.bossMeta, ...allyMetas]);
+
   state.bossHeroes.push(
     new Fighter({
       slot: 1,
@@ -40,8 +55,7 @@ export function startBossRaid() {
     })
   );
 
-  if (state.bossCoop) {
-    const f2 = state.roster[state.p2Idx];
+  if (f2) {
     state.bossHeroes.push(
       new Fighter({
         slot: 2,
@@ -61,14 +75,7 @@ export function startBossRaid() {
     );
   }
 
-  const used = new Set([state.p1Idx]);
-  if (state.bossCoop) used.add(state.p2Idx);
-  const pool = state.roster.map((_, i) => i).filter((i) => !used.has(i));
-  for (let a = 0; a < state.bossAiAllies; a++) {
-    const idx = pool.length
-      ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
-      : Math.floor(Math.random() * state.roster.length);
-    const meta = state.roster[idx];
+  allyMetas.forEach((meta, a) => {
     state.bossHeroes.push(
       new Fighter({
         slot: state.bossHeroes.length + 1,
@@ -87,7 +94,7 @@ export function startBossRaid() {
         regenRate,
       })
     );
-  }
+  });
 
   const bossScale = state.hpScale * (1 + (state.bossHeroes.length - 1) * 0.45);
   state.bossEntity = new Fighter({

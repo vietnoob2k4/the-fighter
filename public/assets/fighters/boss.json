@@ -781,5 +781,6 @@
   },
   "secretAtlas": "assets/fighters/boss_mahoraga/ult_atlas.png",
   "secretStyle": "storm",
-  "folder": "assets/fighters/boss_mahoraga"
+  "folder": "assets/fighters/boss_mahoraga",
+  "portrait": "assets/fighters/boss_mahoraga/portrait.png"
 }

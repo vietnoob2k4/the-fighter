@@ -4,6 +4,7 @@ import { checkHit, separateFighters, updateProjectiles } from "../engine/combat.
 import { Fighter } from "../entities/fighter.js";
 import { readNetClientInput, readPlayerInput } from "../input/input.js";
 import { applyFighterSnap, serializeFighter } from "../ui/lobby.js";
+import { ensureFightersLoaded } from "../ui/select.js";
 import { resetMapObjects, updateBrZone, updateMapObjects } from "../engine/mapObjects.js";
 import { $, arenaRenderer, hideAnnouncer, net, showAnnouncer, showScreen, state, vfx } from "../core/state.js";
 import { recordMatchResult } from "../core/storage.js";
@@ -12,7 +13,7 @@ let brNetStateTimer = 0;
 let brNetInputTimer = 0;
 let lastBrInputJson = "";
 
-export function startBattleRoyale() {
+export async function startBattleRoyale() {
   state.brFighters = [];
   state.projectiles = [];
   resetMapObjects();
@@ -40,6 +41,7 @@ export function startBattleRoyale() {
   const rx = arenaW * 0.36;
   const ry = (arenaH - TOP_WALL_H) * 0.34;
 
+  const specs = [];
   for (let i = 0; i < total; i++) {
     const ang = (i / Math.max(1, total)) * Math.PI * 2;
     const x = Math.round(cx + Math.cos(ang) * rx);
@@ -74,22 +76,27 @@ export function startBattleRoyale() {
       label = `AI ${state.brTwoPlayers ? i - 1 : i}`;
     }
 
-    const meta = state.roster[idx];
+    specs.push({ slot: i + 1, meta: state.roster[idx], x, y, facing, isAI, label, peerId });
+  }
+
+  await ensureFightersLoaded(specs.map((s) => s.meta));
+
+  for (const s of specs) {
     const fighter = new Fighter({
-      slot: i + 1,
-      meta,
-      image: state.images.get(meta.id),
-      ultImage: state.ultImages.get(meta.id),
-      x,
-      y,
-      facing,
-      isAI,
+      slot: s.slot,
+      meta: s.meta,
+      image: state.images.get(s.meta.id),
+      ultImage: state.ultImages.get(s.meta.id),
+      x: s.x,
+      y: s.y,
+      facing: s.facing,
+      isAI: s.isAI,
       aiDiff: state.aiDiff,
-      label,
+      label: s.label,
       hpScale: state.hpScale,
       regenRate: state.hpRegen ? 25 : 0,
     });
-    fighter.peerId = peerId;
+    fighter.peerId = s.peerId;
     state.brFighters.push(fighter);
   }
 

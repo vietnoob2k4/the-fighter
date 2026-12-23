@@ -1,0 +1,157 @@
+# Checklist Sprite Sheet Taimanin (#085–#235)
+
+- **Tổng số nhân vật**: 151
+- **Đã hoàn thành**: 151/151 nhân vật (302/302 ảnh PNG)
+- **Còn thiếu**: 0 nhân vật
+
+- [x] DONE **#085 Akebi** (`085_base.png`, `085_ulti.png`) — https://taimanin.fandom.com/wiki/Akebi
+- [x] DONE **#086 Akinai Shima** (`086_base.png`, `086_ulti.png`) — https://taimanin.fandom.com/wiki/Akinai_Shima
+- [x] DONE **#087 Akiyama Rinko** (`087_base.png`, `087_ulti.png`) — https://taimanin.fandom.com/wiki/Akiyama_Rinko
+- [x] DONE **#088 Alice Walkure** (`088_base.png`, `088_ulti.png`) — https://taimanin.fandom.com/wiki/Alice_Walkure
+- [x] DONE **#089 Alicia Viewstroem** (`089_base.png`, `089_ulti.png`) — https://taimanin.fandom.com/wiki/Alicia_Viewstroem
+- [x] DONE **#090 Anna Marie Lindwurm** (`090_base.png`, `090_ulti.png`) — https://taimanin.fandom.com/wiki/Anna_Marie_Lindwurm
+- [x] DONE **#091 Anise Maccinon** (`091_base.png`, `091_ulti.png`) — https://taimanin.fandom.com/wiki/Anise_Maccinon
+- [x] DONE **#092 Annerose Vajra** (`092_base.png`, `092_ulti.png`) — https://taimanin.fandom.com/wiki/Annerose_Vajra
+- [x] DONE **#093 Annreed Bonnie** (`093_base.png`, `093_ulti.png`) — https://taimanin.fandom.com/wiki/Annreed_Bonnie
+- [x] DONE **#094 Argano** (`094_base.png`, `094_ulti.png`) — https://taimanin.fandom.com/wiki/Argano
+- [x] DONE **#095 Asafuji Yoko** (`095_base.png`, `095_ulti.png`) — https://taimanin.fandom.com/wiki/Asafuji_Yoko
+- [x] DONE **#096 Asha** (`096_base.png`, `096_ulti.png`) — https://taimanin.fandom.com/wiki/Asha
+- [x] DONE **#097 Astaroth** (`097_base.png`, `097_ulti.png`) — https://taimanin.fandom.com/wiki/Astaroth
+- [x] DONE **#098 Asura Fewreid** (`098_base.png`, `098_ulti.png`) — https://taimanin.fandom.com/wiki/Asura_Fewreid
+- [x] DONE **#099 Bankohin Mange** (`099_base.png`, `099_ulti.png`) — https://taimanin.fandom.com/wiki/Bankohin_Mange
+- [x] DONE **#100 Baruburubaru** (`100_base.png`, `100_ulti.png`) — https://taimanin.fandom.com/wiki/Baruburubaru
+- [x] DONE **#101 Belzebuth** (`101_base.png`, `101_ulti.png`) — https://taimanin.fandom.com/wiki/Belzebuth
+- [x] DONE **#102 Beowulf** (`102_base.png`, `102_ulti.png`) — https://taimanin.fandom.com/wiki/Beowulf
+- [x] DONE **#103 Bikuni** (`103_base.png`, `103_ulti.png`) — https://taimanin.fandom.com/wiki/Bikuni
+- [x] DONE **#104 Brunhilde** (`104_base.png`, `104_ulti.png`) — https://taimanin.fandom.com/wiki/Brunhilde
+- [x] DONE **#105 Busujima Saeko** (`105_base.png`, `105_ulti.png`) — https://taimanin.fandom.com/wiki/Busujima_Saeko
+- [x] DONE **#106 Camilla Lopez** (`106_base.png`, `106_ulti.png`) — https://taimanin.fandom.com/wiki/Camilla_Lopez
+- [x] DONE **#107 Canon** (`107_base.png`, `107_ulti.png`) — https://taimanin.fandom.com/wiki/Canon
+- [x] DONE **#108 Carmella** (`108_base.png`, `108_ulti.png`) — https://taimanin.fandom.com/wiki/Carmella
+- [x] DONE **#109 Catejina** (`109_base.png`, `109_ulti.png`) — https://taimanin.fandom.com/wiki/Catejina
+- [x] DONE **#110 Cerastes** (`110_base.png`, `110_ulti.png`) — https://taimanin.fandom.com/wiki/Cerastes
+- [x] DONE **#111 Chigasaki Ririko** (`111_base.png`, `111_ulti.png`) — https://taimanin.fandom.com/wiki/Chigasaki_Ririko
+- [x] DONE **#112 Chloe Ross** (`112_base.png`, `112_ulti.png`) — https://taimanin.fandom.com/wiki/Chloe_Ross
+- [x] DONE **#113 Christa Karmi** (`113_base.png`, `113_ulti.png`) — https://taimanin.fandom.com/wiki/Christa_Karmi
+- [x] DONE **#114 Clone Asagi** (`114_base.png`, `114_ulti.png`) — https://taimanin.fandom.com/wiki/Clone_Asagi
+- [x] DONE **#115 Clone Murasaki** (`115_base.png`, `115_ulti.png`) — https://taimanin.fandom.com/wiki/Clone_Murasaki
+- [x] DONE **#116 Daidouji Nami** (`116_base.png`, `116_ulti.png`) — https://taimanin.fandom.com/wiki/Daidouji_Nami
+- [x] DONE **#117 Dounen Michiru** (`117_base.png`, `117_ulti.png`) — https://taimanin.fandom.com/wiki/Dounen_Michiru
+- [x] DONE **#118 Ederica Slowden** (`118_base.png`, `118_ulti.png`) — https://taimanin.fandom.com/wiki/Ederica_Slowden
+- [x] DONE **#119 Eleonor** (`119_base.png`, `119_ulti.png`) — https://taimanin.fandom.com/wiki/Eleonor
+- [x] DONE **#120 Eliza Bathory** (`120_base.png`, `120_ulti.png`) — https://taimanin.fandom.com/wiki/Eliza_Bathory
+- [x] DONE **#121 Eliza Perlman** (`121_base.png`, `121_ulti.png`) — https://taimanin.fandom.com/wiki/Eliza_Perlman
+- [x] DONE **#122 Elsie Momoa** (`122_base.png`, `122_ulti.png`) — https://taimanin.fandom.com/wiki/Elsie_Momoa
+- [x] DONE **#123 Elysion** (`123_base.png`, `123_ulti.png`) — https://taimanin.fandom.com/wiki/Elysion
+- [x] DONE **#124 Elza Swanson** (`124_base.png`, `124_ulti.png`) — https://taimanin.fandom.com/wiki/Elza_Swanson
+- [x] DONE **#125 Emily Simmons** (`125_base.png`, `125_ulti.png`) — https://taimanin.fandom.com/wiki/Emily_Simmons
+- [x] DONE **#126 Emina Tristan** (`126_base.png`, `126_ulti.png`) — https://taimanin.fandom.com/wiki/Emina_Tristan
+- [x] DONE **#127 Ferma Broadit Vagilanis** (`127_base.png`, `127_ulti.png`) — https://taimanin.fandom.com/wiki/Ferma_Broadit_Vagilanis
+- [x] DONE **#128 Finnel Blanket** (`128_base.png`, `128_ulti.png`) — https://taimanin.fandom.com/wiki/Finnel_Blanket
+- [x] DONE **#129 Florence Freeman** (`129_base.png`, `129_ulti.png`) — https://taimanin.fandom.com/wiki/Florence_Freeman
+- [x] DONE **#130 Foria** (`130_base.png`, `130_ulti.png`) — https://taimanin.fandom.com/wiki/Foria
+- [x] DONE **#131 Francis** (`131_base.png`, `131_ulti.png`) — https://taimanin.fandom.com/wiki/Francis
+- [x] DONE **#132 Fujimine Asuka** (`132_base.png`, `132_ulti.png`) — https://taimanin.fandom.com/wiki/Fujimine_Asuka
+- [x] DONE **#133 Fujisaki Ai** (`133_base.png`, `133_ulti.png`) — https://taimanin.fandom.com/wiki/Fujisaki_Ai
+- [x] DONE **#134 Fumiharu Aya** (`134_base.png`, `134_ulti.png`) — https://taimanin.fandom.com/wiki/Fumiharu_Aya
+- [x] DONE **#135 Futaba Lily Ramses** (`135_base.png`, `135_ulti.png`) — https://taimanin.fandom.com/wiki/Futaba_Lily_Ramses
+- [x] DONE **#136 Futaba Yui** (`136_base.png`, `136_ulti.png`) — https://taimanin.fandom.com/wiki/Futaba_Yui
+- [x] DONE **#137 Fuuka Suou** (`137_base.png`, `137_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuka_Suou
+- [x] DONE **#138 Fuuma Aki** (`138_base.png`, `138_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Aki
+- [x] DONE **#139 Fuuma Amane** (`139_base.png`, `139_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Amane
+- [x] DONE **#140 Fuuma Hibiki** (`140_base.png`, `140_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Hibiki
+- [x] DONE **#141 Fuuma Saika** (`141_base.png`, `141_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Saika
+- [x] DONE **#142 Fuuma Tokiko** (`142_base.png`, `142_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Tokiko
+- [x] DONE **#143 Fuuma Yukiharu** (`143_base.png`, `143_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Yukiharu
+- [x] DONE **#144 Fuuma Yukina** (`144_base.png`, `144_ulti.png`) — https://taimanin.fandom.com/wiki/Fuuma_Yukina
+- [x] DONE **#145 Fuyutsuki Kururi** (`145_base.png`, `145_ulti.png`) — https://taimanin.fandom.com/wiki/Fuyutsuki_Kururi
+- [x] DONE **#146 Fuzuki** (`146_base.png`, `146_ulti.png`) — https://taimanin.fandom.com/wiki/Fuzuki
+- [x] DONE **#147 Ginryu Mitsue** (`147_base.png`, `147_ulti.png`) — https://taimanin.fandom.com/wiki/Ginryu_Mitsue
+- [x] DONE **#148 Guignol Faust** (`148_base.png`, `148_ulti.png`) — https://taimanin.fandom.com/wiki/Guignol_Faust
+- [x] DONE **#149 Hachiya Yukimura** (`149_base.png`, `149_ulti.png`) — https://taimanin.fandom.com/wiki/Hachiya_Yukimura
+- [x] DONE **#150 Hagakure Machiko** (`150_base.png`, `150_ulti.png`) — https://taimanin.fandom.com/wiki/Hagakure_Machiko
+- [x] DONE **#151 Hanamura Ryoko** (`151_base.png`, `151_ulti.png`) — https://taimanin.fandom.com/wiki/Hanamura_Ryoko
+- [x] DONE **#152 Hanasaki Yozora** (`152_base.png`, `152_ulti.png`) — https://taimanin.fandom.com/wiki/Hanasaki_Yozora
+- [x] DONE **#153 Hariti** (`153_base.png`, `153_ulti.png`) — https://taimanin.fandom.com/wiki/Hariti
+- [x] DONE **#154 Harusaki Arika** (`154_base.png`, `154_ulti.png`) — https://taimanin.fandom.com/wiki/Harusaki_Arika
+- [x] DONE **#155 Hasuma Reiko** (`155_base.png`, `155_ulti.png`) — https://taimanin.fandom.com/wiki/Hasuma_Reiko
+- [x] DONE **#156 Hatori Shizuka** (`156_base.png`, `156_ulti.png`) — https://taimanin.fandom.com/wiki/Hatori_Shizuka
+- [x] DONE **#157 Hawera Vincennes** (`157_base.png`, `157_ulti.png`) — https://taimanin.fandom.com/wiki/Hawera_Vincennes
+- [x] DONE **#158 Hazamada Kirino** (`158_base.png`, `158_ulti.png`) — https://taimanin.fandom.com/wiki/Hazamada_Kirino
+- [x] DONE **#159 Hibino Ruka** (`159_base.png`, `159_ulti.png`) — https://taimanin.fandom.com/wiki/Hibino_Ruka
+- [x] DONE **#160 Hido Riri** (`160_base.png`, `160_ulti.png`) — https://taimanin.fandom.com/wiki/Hido_Riri
+- [x] DONE **#161 Hiiragi Fuyumi** (`161_base.png`, `161_ulti.png`) — https://taimanin.fandom.com/wiki/Hiiragi_Fuyumi
+- [x] DONE **#162 Hilda Kirsten** (`162_base.png`, `162_ulti.png`) — https://taimanin.fandom.com/wiki/Hilda_Kirsten
+- [x] DONE **#163 Himehagi Saki** (`163_base.png`, `163_ulti.png`) — https://taimanin.fandom.com/wiki/Himehagi_Saki
+- [x] DONE **#164 Himuro Karen** (`164_base.png`, `164_ulti.png`) — https://taimanin.fandom.com/wiki/Himuro_Karen
+- [x] DONE **#165 Hinode Himari** (`165_base.png`, `165_ulti.png`) — https://taimanin.fandom.com/wiki/Hinode_Himari
+- [x] DONE **#166 Hinogami Fuka** (`166_base.png`, `166_ulti.png`) — https://taimanin.fandom.com/wiki/Hinogami_Fuka
+- [x] DONE **#167 Hisashige Nana** (`167_base.png`, `167_ulti.png`) — https://taimanin.fandom.com/wiki/Hisashige_Nana
+- [x] DONE **#168 Hiyama Kirin** (`168_base.png`, `168_ulti.png`) — https://taimanin.fandom.com/wiki/Hiyama_Kirin
+- [x] DONE **#169 Iba Minami** (`169_base.png`, `169_ulti.png`) — https://taimanin.fandom.com/wiki/Iba_Minami
+- [x] DONE **#170 Ichimonji Miiko** (`170_base.png`, `170_ulti.png`) — https://taimanin.fandom.com/wiki/Ichimonji_Miiko
+- [x] DONE **#171 Ideura Natsu** (`171_base.png`, `171_ulti.png`) — https://taimanin.fandom.com/wiki/Ideura_Natsu
+- [x] DONE **#172 Igawa Asagi** (`172_base.png`, `172_ulti.png`) — https://taimanin.fandom.com/wiki/Igawa_Asagi
+- [x] DONE **#173 Igawa Sakura** (`173_base.png`, `173_ulti.png`) — https://taimanin.fandom.com/wiki/Igawa_Sakura
+- [x] DONE **#174 Igawa Senshu** (`174_base.png`, `174_ulti.png`) — https://taimanin.fandom.com/wiki/Igawa_Senshu
+- [x] DONE **#175 Ikenami Ren** (`175_base.png`, `175_ulti.png`) — https://taimanin.fandom.com/wiki/Ikenami_Ren
+- [x] DONE **#176 Ilrane** (`176_base.png`, `176_ulti.png`) — https://taimanin.fandom.com/wiki/Ilrane
+- [x] DONE **#177 Ilsa Celeste** (`177_base.png`, `177_ulti.png`) — https://taimanin.fandom.com/wiki/Ilsa_Celeste
+- [x] DONE **#178 Ingrid** (`178_base.png`, `178_ulti.png`) — https://taimanin.fandom.com/wiki/Ingrid
+- [x] DONE **#179 Io Orion** (`179_base.png`, `179_ulti.png`) — https://taimanin.fandom.com/wiki/Io_Orion
+- [x] DONE **#180 Irene Walt** (`180_base.png`, `180_ulti.png`) — https://taimanin.fandom.com/wiki/Irene_Walt
+- [x] DONE **#181 Iris Wizard 14** (`181_base.png`, `181_ulti.png`) — https://taimanin.fandom.com/wiki/Iris_Wizard_14
+- [x] DONE **#182 Jane Bradlove** (`182_base.png`, `182_ulti.png`) — https://taimanin.fandom.com/wiki/Jane_Bradlove
+- [x] DONE **#183 Kabashima Mikuni** (`183_base.png`, `183_ulti.png`) — https://taimanin.fandom.com/wiki/Kabashima_Mikuni
+- [x] DONE **#184 Kagemiya Hako** (`184_base.png`, `184_ulti.png`) — https://taimanin.fandom.com/wiki/Kagemiya_Hako
+- [x] DONE **#185 Kagero** (`185_base.png`, `185_ulti.png`) — https://taimanin.fandom.com/wiki/Kagero
+- [x] DONE **#186 Koukawa Asuka** (`186_base.png`, `186_ulti.png`) — https://taimanin.fandom.com/wiki/Koukawa_Asuka
+- [x] DONE **#187 Kujuukuri Shion** (`187_base.png`, `187_ulti.png`) — https://taimanin.fandom.com/wiki/Kujuukuri_Shion
+- [x] DONE **#188 Kurotani Kai** (`188_base.png`, `188_ulti.png`) — https://taimanin.fandom.com/wiki/Kurotani_Kai
+- [x] DONE **#189 Kurumi S. Sakazaki** (`189_base.png`, `189_ulti.png`) — https://taimanin.fandom.com/wiki/Kurumi_S._Sakazaki
+- [x] DONE **#190 Kousaka Shizuru** (`190_base.png`, `190_ulti.png`) — https://taimanin.fandom.com/wiki/Kousaka_Shizuru
+- [x] DONE **#191 Lan Xiang** (`191_base.png`, `191_ulti.png`) — https://taimanin.fandom.com/wiki/Lan_Xiang
+- [x] DONE **#192 Lapis** (`192_base.png`, `192_ulti.png`) — https://taimanin.fandom.com/wiki/Lapis
+- [x] DONE **#193 Lark Shasha** (`193_base.png`, `193_ulti.png`) — https://taimanin.fandom.com/wiki/Lark_Shasha
+- [x] DONE **#194 Laura Flockhart** (`194_base.png`, `194_ulti.png`) — https://taimanin.fandom.com/wiki/Laura_Flockhart
+- [x] DONE **#195 Leana Fried** (`195_base.png`, `195_ulti.png`) — https://taimanin.fandom.com/wiki/Leana_Fried
+- [x] DONE **#196 Liliana** (`196_base.png`, `196_ulti.png`) — https://taimanin.fandom.com/wiki/Liliana
+- [x] DONE **#197 Lilina** (`197_base.png`, `197_ulti.png`) — https://taimanin.fandom.com/wiki/Lilina
+- [x] DONE **#198 Lufina** (`198_base.png`, `198_ulti.png`) — https://taimanin.fandom.com/wiki/Lufina
+- [x] DONE **#199 Lune** (`199_base.png`, `199_ulti.png`) — https://taimanin.fandom.com/wiki/Lune
+- [x] DONE **#200 Lycoris** (`200_base.png`, `200_ulti.png`) — https://taimanin.fandom.com/wiki/Lycoris
+- [x] DONE **#201 Lydia Baretta** (`201_base.png`, `201_ulti.png`) — https://taimanin.fandom.com/wiki/Lydia_Baretta
+- [x] DONE **#202 Maezono Momoko** (`202_base.png`, `202_ulti.png`) — https://taimanin.fandom.com/wiki/Maezono_Momoko
+- [x] DONE **#203 Makishima Ayame** (`203_base.png`, `203_ulti.png`) — https://taimanin.fandom.com/wiki/Makishima_Ayame
+- [x] DONE **#204 Margaret Ridley** (`204_base.png`, `204_ulti.png`) — https://taimanin.fandom.com/wiki/Margaret_Ridley
+- [x] DONE **#205 Marie Foreman** (`205_base.png`, `205_ulti.png`) — https://taimanin.fandom.com/wiki/Marie_Foreman
+- [x] DONE **#206 Merci** (`206_base.png`, `206_ulti.png`) — https://taimanin.fandom.com/wiki/Merci
+- [x] DONE **#207 Minerva Augusta** (`207_base.png`, `207_ulti.png`) — https://taimanin.fandom.com/wiki/Minerva_Augusta
+- [x] DONE **#208 Minobe Enji** (`208_base.png`, `208_ulti.png`) — https://taimanin.fandom.com/wiki/Minobe_Enji
+- [x] DONE **#209 Mirabell Bell** (`209_base.png`, `209_ulti.png`) — https://taimanin.fandom.com/wiki/Mirabell_Bell
+- [x] DONE **#210 Mishima Mizuki** (`210_base.png`, `210_ulti.png`) — https://taimanin.fandom.com/wiki/Mishima_Mizuki
+- [x] DONE **#211 Miyamoto Rei** (`211_base.png`, `211_ulti.png`) — https://taimanin.fandom.com/wiki/Miyamoto_Rei
+- [x] DONE **#212 Mizuki Shiranui** (`212_base.png`, `212_ulti.png`) — https://taimanin.fandom.com/wiki/Mizuki_Shiranui
+- [x] DONE **#213 Mizuki Yukikaze** (`213_base.png`, `213_ulti.png`) — https://taimanin.fandom.com/wiki/Mizuki_Yukikaze
+- [x] DONE **#214 Mochida Megumi** (`214_base.png`, `214_ulti.png`) — https://taimanin.fandom.com/wiki/Mochida_Megumi
+- [x] DONE **#215 Mochizuki Una** (`215_base.png`, `215_ulti.png`) — https://taimanin.fandom.com/wiki/Mochizuki_Una
+- [x] DONE **#216 Mogami Tsukumo** (`216_base.png`, `216_ulti.png`) — https://taimanin.fandom.com/wiki/Mogami_Tsukumo
+- [x] DONE **#217 Momochi Nagi** (`217_base.png`, `217_ulti.png`) — https://taimanin.fandom.com/wiki/Momochi_Nagi
+- [x] DONE **#218 Monica Lawrence** (`218_base.png`, `218_ulti.png`) — https://taimanin.fandom.com/wiki/Monica_Lawrence
+- [x] DONE **#219 Mori Shizuka** (`219_base.png`, `219_ulti.png`) — https://taimanin.fandom.com/wiki/Mori_Shizuka
+- [x] DONE **#220 Morimiya Makino** (`220_base.png`, `220_ulti.png`) — https://taimanin.fandom.com/wiki/Morimiya_Makino
+- [x] DONE **#221 Ms. Brave** (`221_base.png`, `221_ulti.png`) — https://taimanin.fandom.com/wiki/Ms._Brave
+- [x] DONE **#222 Murakumo Ibuki** (`222_base.png`, `222_ulti.png`) — https://taimanin.fandom.com/wiki/Murakumo_Ibuki
+- [x] DONE **#223 Nagiriin Ryou** (`223_base.png`, `223_ulti.png`) — https://taimanin.fandom.com/wiki/Nagiriin_Ryou
+- [x] DONE **#224 Nakamori Nanaka** (`224_base.png`, `224_ulti.png`) — https://taimanin.fandom.com/wiki/Nakamori_Nanaka
+- [x] DONE **#225 Nilnia** (`225_base.png`, `225_ulti.png`) — https://taimanin.fandom.com/wiki/Nilnia
+- [x] DONE **#226 Nimie** (`226_base.png`, `226_ulti.png`) — https://taimanin.fandom.com/wiki/Nimie
+- [x] DONE **#227 Oboro** (`227_base.png`, `227_ulti.png`) — https://taimanin.fandom.com/wiki/Oboro
+- [x] DONE **#228 Omine Nana** (`228_base.png`, `228_ulti.png`) — https://taimanin.fandom.com/wiki/Omine_Nana
+- [x] DONE **#229 Onisaki Kirara** (`229_base.png`, `229_ulti.png`) — https://taimanin.fandom.com/wiki/Onisaki_Kirara
+- [x] DONE **#230 Onisaki Kirara (Future)** (`230_base.png`, `230_ulti.png`) — https://taimanin.fandom.com/wiki/Onisaki_Kirara_(Future)
+- [x] DONE **#231 Shakudo Hinako** (`231_base.png`, `231_ulti.png`) — https://taimanin.fandom.com/wiki/Shakudo_Hinako
+- [x] DONE **#232 Shakujii Soumi** (`232_base.png`, `232_ulti.png`) — https://taimanin.fandom.com/wiki/Shakujii_Soumi
+- [x] DONE **#233 Shinohara Mari** (`233_base.png`, `233_ulti.png`) — https://taimanin.fandom.com/wiki/Shinohara_Mari
+- [x] DONE **#234 Shinohara Mari (Future)** (`234_base.png`, `234_ulti.png`) — https://taimanin.fandom.com/wiki/Shinohara_Mari_(Future)
+- [x] DONE **#235 Uehara Rin** (`235_base.png`, `235_ulti.png`) — https://taimanin.fandom.com/wiki/Uehara_Rin
