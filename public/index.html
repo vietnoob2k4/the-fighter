@@ -92,6 +92,7 @@
         <div class="menu-utility-bar">
           <button id="btn-open-stats" class="btn-small">🏆 Thành Tích &amp; Lịch Sử</button>
           <button id="btn-open-keys" class="btn-small">⚙️ Phím Bấm &amp; Tay Cầm</button>
+          <button id="btn-open-cheat" class="btn-small">🔑 Cheat Code</button>
           <span id="gamepad-status-pill" class="gamepad-pill">🎮 Tay cầm: Chưa cắm</span>
         </div>
 
@@ -620,6 +621,24 @@
         </div>
       </div>
     </div>
+
+    <!-- Cheat Code Modal -->
+    <div id="cheat-modal" class="modal hidden">
+      <div class="modal-card wide">
+        <h2>🔑 CHEAT CODE BÍ MẬT</h2>
+        <p>Gõ trực tiếp mã trên bàn phím bất cứ lúc nào (hoặc nhấn <b>F9</b> / <b>`</b> / bấm nhanh bên dưới):</p>
+        <div class="join-row" style="margin:6px 0;">
+          <input id="cheat-input" class="lobby-input" type="text" placeholder="Nhập cheat code (VD: hesoyam, godmode, taimanin...)" maxlength="24" />
+          <button id="btn-cheat-apply" class="btn-modal primary">Kích hoạt</button>
+        </div>
+        <div id="cheat-feedback" style="min-height:18px;font-size:12px;font-weight:700;"></div>
+        <div id="cheat-list" class="kb-col" style="max-height:240px;overflow-y:auto;"></div>
+        <div class="modal-buttons" style="flex-direction:row;justify-content:center;margin-top:8px;">
+          <button id="btn-close-cheat" class="btn-modal primary">Đóng</button>
+        </div>
+      </div>
+    </div>
+
     <div id="secret-toast" class="secret-toast hidden"></div>
   </div>
 

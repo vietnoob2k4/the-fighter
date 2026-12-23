@@ -11,7 +11,7 @@ import {
   resetMapObjects,
   updateMapObjects,
 } from "./engine/mapObjects.js";
-import { setupModals } from "./ui/modals.js";
+import { openCheatModal, setupModals } from "./ui/modals.js";
 import { applyBrState, startBattleRoyale, updateBattleRoyale } from "./modes/battleRoyale.js";
 import { startBossRaid, updateBossRaid } from "./modes/bossRaid.js";
 import {
@@ -929,6 +929,7 @@ setupInput({
   onTogglePause: () => togglePause(),
   onStartMatch: triggerStartMatch,
   onToggleSecretRoster: () => toggleTaimaninRoster(),
+  onOpenCheatModal: () => openCheatModal(),
 });
 setupTouchControls();
 setupUI();

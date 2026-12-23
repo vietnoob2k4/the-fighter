@@ -11,6 +11,7 @@ const APP_SHELL = [
   "./assets/icons/icon-512.png",
   "./src/main.js",
   "./src/core/audio.js",
+  "./src/core/cheats.js",
   "./src/core/state.js",
   "./src/core/storage.js",
   "./src/engine/arenas.js",

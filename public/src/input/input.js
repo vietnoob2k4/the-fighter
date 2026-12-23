@@ -1,4 +1,5 @@
 import { audio } from "../core/audio.js";
+import { feedCheatChar } from "../core/cheats.js";
 import { isNetMode, net, state } from "../core/state.js";
 import { DEFAULT_KEYBINDS, loadKeybinds, saveKeybinds } from "../core/storage.js";
 import { readTouchInput } from "./touchControls.js";
@@ -87,7 +88,7 @@ export function formatKeyCode(code) {
     .replace("Numpad0", "Num0");
 }
 
-export function setupInput({ onTogglePause, onStartMatch, onToggleSecretRoster }) {
+export function setupInput({ onTogglePause, onStartMatch, onToggleSecretRoster, onOpenCheatModal }) {
   const resolveCode = (e) => {
     if (e.code) return e.code;
     const k = (e.key || "").toLowerCase();
@@ -116,7 +117,17 @@ export function setupInput({ onTogglePause, onStartMatch, onToggleSecretRoster }
     }
 
     const tag = document.activeElement?.tagName;
-    if (state.screen !== "battle" && (tag === "INPUT" || tag === "TEXTAREA")) return;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    if (code === "F9" || code === "Backquote") {
+      e.preventDefault();
+      onOpenCheatModal?.();
+      return;
+    }
+
+    if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+      feedCheatChar(e.key);
+    }
 
     if (rebindHandler) {
       e.preventDefault();

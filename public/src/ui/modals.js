@@ -7,6 +7,7 @@ import {
   updateKeybind,
 } from "../input/input.js";
 import { $, state } from "../core/state.js";
+import { CHEAT_CODES, executeCheatCode } from "../core/cheats.js";
 import { loadStats, resetStats } from "../core/storage.js";
 
 const ACTION_LABELS = [
@@ -47,6 +48,56 @@ export function setupModals() {
     renderKeybindsModal();
     $("#keys-modal").classList.remove("hidden");
   });
+
+  // Cheat Code Modal
+  const openCheat = () => {
+    renderCheatModal();
+    $("#cheat-modal")?.classList.remove("hidden");
+    setTimeout(() => $("#cheat-input")?.focus(), 40);
+  };
+  $("#btn-open-cheat")?.addEventListener("click", () => {
+    audio.click();
+    openCheat();
+  });
+  $("#btn-close-cheat")?.addEventListener("click", () => {
+    audio.click();
+    $("#cheat-modal")?.classList.add("hidden");
+  });
+  const submitCheat = () => {
+    const inp = $("#cheat-input");
+    if (!inp) return;
+    const res = executeCheatCode(inp.value);
+    const msgEl = $("#cheat-feedback");
+    if (msgEl) {
+      msgEl.textContent = res.msg;
+      msgEl.style.color = res.ok ? "#4ade80" : "#fb7185";
+    }
+    if (res.ok) {
+      inp.value = "";
+      renderCheatModal();
+    }
+  };
+  $("#btn-cheat-apply")?.addEventListener("click", submitCheat);
+  $("#cheat-input")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitCheat();
+    }
+  });
+
+  // 5 rapid taps on hero badge opens Cheat modal on touch devices
+  let badgeTapCount = 0;
+  let badgeTapTimer = null;
+  document.querySelector(".badge-top")?.addEventListener("click", () => {
+    badgeTapCount += 1;
+    clearTimeout(badgeTapTimer);
+    badgeTapTimer = setTimeout(() => { badgeTapCount = 0; }, 1200);
+    if (badgeTapCount >= 5) {
+      badgeTapCount = 0;
+      audio.powerup();
+      openCheat();
+    }
+  });
   $("#btn-close-keys")?.addEventListener("click", () => {
     audio.click();
     setRebindListener(null);
@@ -75,6 +126,46 @@ export function setupModals() {
   window.addEventListener("gamepadconnected", syncPadStatus);
   window.addEventListener("gamepaddisconnected", syncPadStatus);
   setInterval(syncPadStatus, 2500);
+}
+
+export function openCheatModal() {
+  renderCheatModal();
+  $("#cheat-modal")?.classList.remove("hidden");
+  setTimeout(() => $("#cheat-input")?.focus(), 40);
+}
+
+function renderCheatModal() {
+  const list = $("#cheat-list");
+  if (!list) return;
+  list.innerHTML = CHEAT_CODES.map((c) => {
+    const active =
+      (c.code === "taimanin" && state.taimaninUnlocked) ||
+      (c.code === "godmode" && state.cheats.godMode) ||
+      (c.code === "fullpower" && state.cheats.infEnergy) ||
+      (c.code === "onehit" && state.cheats.oneHit) ||
+      (c.code === "superspeed" && state.cheats.superSpeed) ||
+      (c.code === "giant" && state.cheats.giant);
+    return `
+      <div class="kb-row" style="gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);">
+        <div>
+          <strong style="color:${active ? "#4ade80" : "#fde047"};">${c.code.toUpperCase()}</strong>
+          <div style="font-size:11px;color:#94a3b8;">${c.desc}</div>
+        </div>
+        <button class="kb-btn cheat-quick-btn" data-cheat="${c.code}">${active ? "✓ Đang Bật" : "Kích hoạt"}</button>
+      </div>
+    `;
+  }).join("");
+  list.querySelectorAll(".cheat-quick-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = executeCheatCode(btn.dataset.cheat);
+      const msgEl = $("#cheat-feedback");
+      if (msgEl) {
+        msgEl.textContent = res.msg;
+        msgEl.style.color = res.ok ? "#4ade80" : "#fb7185";
+      }
+      renderCheatModal();
+    });
+  });
 }
 
 function renderStatsModal() {

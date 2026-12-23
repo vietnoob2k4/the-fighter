@@ -1,5 +1,6 @@
 import { TOP_WALL_H, getArenaHeight, getArenaWidth } from "../engine/arenas.js";
 import { audio } from "../core/audio.js";
+import { isNetMode, state } from "../core/state.js";
 
 const GRAVITY = 1950;
 const JUMP_VEL = 720;
@@ -299,6 +300,10 @@ export class Fighter {
 
   takeDamage({ dmg, knockX, knockY, hitstun, attacker, vfx, isSkill = false }) {
     if (this.state === "ko" || this.invulnTimer > 0) return { hit: false, blocked: false };
+    if (!isNetMode() && !this.isAI && this.slot === 1 && state.cheats?.godMode) {
+      vfx.spawnDamageText(this.x, this.y - this.z - 115, "👑 BẤT TỬ!", "#fde047", false);
+      return { hit: false, blocked: true, dmg: 0 };
+    }
 
     const isBlocking = this.state === "block" && Math.sign(attacker.x - this.x) === this.facing;
     const dx = this.x - attacker.x;
@@ -504,6 +509,11 @@ export class Fighter {
 
   update(dt, input, opponentOrList, arena, vfx, projectiles, trainingMode = false, allowAct = true) {
     if (this.eliminated) return;
+    const isCheatP1 = !isNetMode() && !this.isAI && this.slot === 1;
+    this.scale = (this.meta.scale || 1) * (isCheatP1 && state.cheats?.giant ? 1.4 : 1);
+    if (isCheatP1 && state.cheats?.infEnergy && this.state !== "ko") {
+      this.energy = this.maxEnergy;
+    }
     const opponent = this.pickNearestTarget(opponentOrList);
     this.stateTime += dt;
     this.animTime += dt;
@@ -696,7 +706,10 @@ export class Fighter {
           vfx.spawnDust(this.x, this.y, moveX || this.facing, 5);
         }
 
-        const speedMult = (this.speedBuffTimer > 0 ? 1.32 : 1) * (this.awakenedTimer > 0 ? 1.3 : 1);
+        const speedMult =
+          (this.speedBuffTimer > 0 ? 1.32 : 1) *
+          (this.awakenedTimer > 0 ? 1.3 : 1) *
+          (!isNetMode() && !this.isAI && this.slot === 1 && state.cheats?.superSpeed ? 1.75 : 1);
         const len = Math.hypot(moveX, moveY);
         if (len > 0) {
           const nx = moveX / len;
@@ -1051,10 +1064,18 @@ export class Fighter {
   }
 
   getPowerMult() {
+    const isCheatP1 = !isNetMode() && !this.isAI && this.slot === 1;
+    const cheatMult =
+      isCheatP1 && state.cheats?.oneHit
+        ? 20
+        : isCheatP1 && state.cheats?.godMode
+        ? 3
+        : 1;
     return (
       this.meta.power *
       (this.powerBuffTimer > 0 ? 1.32 : 1) *
-      (this.awakenedTimer > 0 ? 1.35 : 1)
+      (this.awakenedTimer > 0 ? 1.35 : 1) *
+      cheatMult
     );
   }
 

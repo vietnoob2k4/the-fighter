@@ -67,6 +67,13 @@ export const state = {
   readyP2: false,
   bossElapsed: 0,
   remoteInput: {},
+  cheats: {
+    godMode: false,
+    infEnergy: false,
+    oneHit: false,
+    superSpeed: false,
+    giant: false,
+  },
 };
 
 export function isNetMode() {
