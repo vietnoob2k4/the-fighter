@@ -71,6 +71,12 @@ SECRET_DATA = {
     "46": ("Bát Chỉ Cương Vô Địch: Lôi Phong Phá", "beam"),
     "47": ("Quỷ Tộc Khai Ấn: Bạo Viêm Tửu Pháo", "storm"),
     "48": ("Vũ Dã Lưu: Bách Hoa Thu Vũ Long", "slash"),
+    "49": ("Excalibur: Thánh Kiếm Hứa Hẹn Chiến Thắng", "beam"),
+    "50": ("Clarent Blood Arthur: Phản Nghịch Vương Miện", "slash"),
+    "51": ("Lục Đạo Ngũ Luân: Thiên Ma Vô Ảnh Trảm", "slash"),
+    "52": ("Vô Minh Tam Đoạn Đột (Mumyou Sandan-zuki)", "slash"),
+    "53": ("Black Dog Galatine: Thái Dương Thiêu Rụi", "slam"),
+    "54": ("Tsumukari Muramasa: Thần Rèn Đao Tế", "slash"),
     "boss_mahoraga": ("Bát Ác Pháp Luân: Thích Ứng Tuyệt Diệt", "storm"),
 }
 

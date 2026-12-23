@@ -157,6 +157,30 @@ def find_bands(proj: np.ndarray, min_len=24, min_gap=4):
     return bands
 
 
+def split_by_valleys(proj: np.ndarray, count: int) -> list[tuple[int, int]]:
+    """Find `count - 1` minimum-density valley cuts across the active span."""
+    nz = np.where(proj > 0)[0]
+    if len(nz) == 0:
+        return []
+    start = max(0, int(nz[0]) - 6)
+    end = min(len(proj), int(nz[-1]) + 7)
+    span = end - start
+    step = span / float(count)
+    cuts = [start]
+    win = int(step * 0.25)
+    for k in range(1, count):
+        center = start + int(round(k * step))
+        lo = max(cuts[-1] + 20, center - win)
+        hi = min(end - 20, center + win)
+        if lo >= hi:
+            cuts.append(center)
+        else:
+            best = lo + int(np.argmin(proj[lo:hi]))
+            cuts.append(best)
+    cuts.append(end)
+    return [(cuts[i], cuts[i + 1]) for i in range(count)]
+
+
 def slice_and_pack(meta: dict, clean_rgba: Image.Image) -> dict:
     # Upscale 2x so sprites match ~200px baseline height of existing roster (01..45)
     up = clean_rgba.resize((clean_rgba.width * 2, clean_rgba.height * 2), Image.Resampling.LANCZOS)
@@ -166,9 +190,7 @@ def slice_and_pack(meta: dict, clean_rgba: Image.Image) -> dict:
     row_proj = (alpha > 24).sum(axis=1)
     y_bands = find_bands(row_proj, min_len=90, min_gap=10)
     if len(y_bands) != 7:
-        # Fallback to equal 7ths if touching slightly
-        step = up.height / 7.0
-        y_bands = [(int(i * step), int((i + 1) * step)) for i in range(7)]
+        y_bands = split_by_valleys(row_proj, 7)
 
     rows_data = {}
     all_frames = []
@@ -179,10 +201,8 @@ def slice_and_pack(meta: dict, clean_rgba: Image.Image) -> dict:
         col_proj = (band_a > 24).sum(axis=0)
         x_bands = find_bands(col_proj, min_len=45, min_gap=10)
 
-        # Fallback if a row merged two adjacent frames or is slightly off
         if len(x_bands) != 8:
-            col_step = up.width / 8.0
-            x_bands = [(int(c * col_step), int((c + 1) * col_step)) for c in range(8)]
+            x_bands = split_by_valleys(col_proj, 8)
 
         flist = []
         for x0, x1 in x_bands:
