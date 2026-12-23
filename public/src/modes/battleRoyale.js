@@ -79,6 +79,7 @@ export function startBattleRoyale() {
       slot: i + 1,
       meta,
       image: state.images.get(meta.id),
+      ultImage: state.ultImages.get(meta.id),
       x,
       y,
       facing,

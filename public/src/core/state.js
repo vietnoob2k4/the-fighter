@@ -28,6 +28,8 @@ export const state = {
   bossMeta: null,
   roster: [],
   images: new Map(),
+  ultImages: new Map(),
+  secretCutin: null,
   p1Idx: 0,
   p2Idx: 1,
   pickTarget: 1, // 1 or 2

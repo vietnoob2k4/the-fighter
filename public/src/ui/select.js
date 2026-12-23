@@ -140,12 +140,28 @@ export async function loadRoster() {
     toLoad.map(
       (f) =>
         new Promise((resolve) => {
+          let pending = f.secretAtlas ? 2 : 1;
+          const done = () => {
+            pending -= 1;
+            if (pending <= 0) resolve();
+          };
           const img = new Image();
           img.onload = () => {
             state.images.set(f.id, img);
-            resolve();
+            done();
           };
+          img.onerror = done;
           img.src = f.atlas;
+
+          if (f.secretAtlas) {
+            const uImg = new Image();
+            uImg.onload = () => {
+              state.ultImages.set(f.id, uImg);
+              done();
+            };
+            uImg.onerror = done;
+            uImg.src = f.secretAtlas;
+          }
         })
     )
   );
@@ -286,6 +302,7 @@ function fillPreviewPanel(slot, meta) {
     <div><b>Tuyệt chiêu:</b> ${meta.skills.attack}</div>
     <div><b>Xoáy (35⚡):</b> ${meta.skills.skill1}</div>
     <div><b>Địa chấn (65⚡):</b> ${meta.skills.skill2}</div>
+    <div style="color:#fde047;"><b>Skill Tổ Hợp (75⚡ • 32F):</b> ${meta.skills.secret || "Tuyệt Kỹ Bí Truyền"} <small>(K+L / ↓→+Đánh)</small></div>
   `;
 }
 

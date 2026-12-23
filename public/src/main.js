@@ -329,6 +329,7 @@ function startMatch() {
     slot: 1,
     meta: f1,
     image: state.images.get(f1.id),
+    ultImage: state.ultImages.get(f1.id),
     x: arenaW * 0.5 - 280,
     y: midY,
     facing: 1,
@@ -341,6 +342,7 @@ function startMatch() {
     slot: 2,
     meta: f2,
     image: state.images.get(f2.id),
+    ultImage: state.ultImages.get(f2.id),
     x: arenaW * 0.5 + 280,
     y: midY,
     facing: -1,
@@ -373,6 +375,8 @@ function startMatch() {
     isNetMode();
   $("#hud-p1-sk1").textContent = isSolo ? "K Xoáy 35⚡" : "H Xoáy 35⚡";
   $("#hud-p1-sk2").textContent = isSolo ? "L Chấn 65⚡" : "J Chấn 65⚡";
+  if ($("#hud-p1-sk3")) $("#hud-p1-sk3").textContent = isSolo ? "K+L Bí Kỹ 75⚡" : "H+J Bí Kỹ 75⚡";
+  if ($("#hud-p2-sk3")) $("#hud-p2-sk3").textContent = "U+I Bí Kỹ 75⚡";
   hudLast.p1Hp = "";
   hudLast.p1En = "";
   hudLast.p1Combo = -1;
@@ -503,6 +507,7 @@ function getHudCache() {
       combo: $("#hud-p1-combo"),
       sk1: $("#hud-p1-sk1"),
       sk2: $("#hud-p1-sk2"),
+      sk3: $("#hud-p1-sk3"),
       buff: $("#hud-p1-buff"),
     },
     2: {
@@ -514,6 +519,7 @@ function getHudCache() {
       combo: $("#hud-p2-combo"),
       sk1: $("#hud-p2-sk1"),
       sk2: $("#hud-p2-sk2"),
+      sk3: $("#hud-p2-sk3"),
       buff: $("#hud-p2-buff"),
     },
     timer: $("#hud-timer"),
@@ -544,6 +550,7 @@ function updateHUD() {
       els.enText.textContent = `⚡ ${enFloor}`;
       els.sk1.classList.toggle("ready", enFloor >= 35);
       els.sk2.classList.toggle("ready", enFloor >= 65);
+      els.sk3?.classList.toggle("ready", enFloor >= 75);
     }
 
     const buffLabel =
@@ -780,11 +787,23 @@ function renderBattle() {
     renderList.push({ sortY: p.y + p.h, type: "prop", prop: p });
   }
   for (const f of activeFighters) {
+    if (f && f.pendingCutin) {
+      state.secretCutin = { ...f.pendingCutin, timer: 1.25, maxTimer: 1.25 };
+      f.pendingCutin = null;
+    }
     if (f && !f.eliminated) {
       renderList.push({ sortY: f.y, type: "fighter", fighter: f });
     }
   }
   renderList.sort((a, b) => a.sortY - b.sortY);
+
+  // Darken arena slightly when anyone unleashes a 32-frame Secret Skill
+  if (activeFighters.some((f) => f && !f.eliminated && f.state === "secret")) {
+    ctx.save();
+    ctx.fillStyle = "rgba(3, 6, 18, 0.42)";
+    ctx.fillRect(0, 0, getArenaWidth(arena), getArenaHeight(arena));
+    ctx.restore();
+  }
 
   for (const item of renderList) {
     if (item.type === "prop") {
@@ -833,6 +852,36 @@ function renderBattle() {
   ctx.restore();
 
   drawBattleRadar(ctx, cv.width, cv.height, arena, activeFighters);
+
+  // Secret Skill cinematic cut-in banner
+  if (state.secretCutin) {
+    const c = state.secretCutin;
+    const t = Math.max(0, c.timer / c.maxTimer);
+    const slide = Math.min(1, (1 - t) * 6);
+    const alpha = Math.min(1, t * 3.5);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const bw = Math.min(460, cv.width * 0.62);
+    const bh = 62;
+    const bx = (cv.width - bw) * 0.5 - (1 - slide) * 140;
+    const by = cv.height * 0.22;
+    ctx.fillStyle = "rgba(7, 10, 24, 0.88)";
+    ctx.strokeStyle = c.accent || "#fde047";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.font = "800 12px Inter, sans-serif";
+    ctx.fillStyle = c.accent || "#fde047";
+    ctx.fillText(`🌟 TUYỆT KỸ TỔ HỢP • ${c.name.toUpperCase()}`, bx + bw * 0.5, by + 22);
+    ctx.font = "900 18px Inter, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(c.skillName, bx + bw * 0.5, by + 46);
+    ctx.restore();
+  }
 }
 
 let lastTime = performance.now();
@@ -840,6 +889,10 @@ function loop(now) {
   const rawDt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   state.totalTime += rawDt;
+  if (state.secretCutin) {
+    state.secretCutin.timer -= rawDt;
+    if (state.secretCutin.timer <= 0) state.secretCutin = null;
+  }
 
   if (state.screen === "select") {
     renderSelectPreviews();

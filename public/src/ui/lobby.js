@@ -541,6 +541,8 @@ function handleNetData(data) {
           attack: Boolean(data.input.attack || prev.attack),
           skill1: Boolean(data.input.skill1 || prev.skill1),
           skill2: Boolean(data.input.skill2 || prev.skill2),
+          secret: Boolean(data.input.secret || prev.secret),
+          ult: Boolean(data.input.ult || prev.ult),
         };
       }
       break;
@@ -600,6 +602,8 @@ function handleNetData(data) {
           attack: Boolean(data.input.attack || prev.attack),
           skill1: Boolean(data.input.skill1 || prev.skill1),
           skill2: Boolean(data.input.skill2 || prev.skill2),
+          secret: Boolean(data.input.secret || prev.secret),
+          ult: Boolean(data.input.ult || prev.ult),
         };
       }
       break;

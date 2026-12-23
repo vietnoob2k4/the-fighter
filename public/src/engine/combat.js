@@ -53,15 +53,29 @@ export function checkHit(attacker, defender, dt) {
   if (!rectsOverlap(box, hurt)) return;
 
   const cfg = box.cfg;
-  if (attacker.state === "skill1") {
+  if (attacker.state === "skill1" || attacker.state === "secret") {
     attacker.multiHitTimer -= dt;
     if (attacker.multiHitTimer <= 0) {
       attacker.multiHitTimer = cfg.multiHitInterval;
-      const dmg = Math.round(cfg.damage * attacker.getPowerMult());
+      const isFinalSecret =
+        attacker.state === "secret" && attacker.stateTime >= cfg.duration * 0.76;
+      const dmg = Math.round(cfg.damage * attacker.getPowerMult() * (isFinalSecret ? 1.35 : 1));
+      const kx =
+        attacker.state === "secret"
+          ? isFinalSecret
+            ? cfg.knockX
+            : cfg.knockX * 0.25
+          : cfg.knockX * 0.55;
+      const ky =
+        attacker.state === "secret"
+          ? isFinalSecret
+            ? cfg.knockY
+            : -90
+          : cfg.knockY * 0.65;
       const res = defender.takeDamage({
         dmg,
-        knockX: cfg.knockX * 0.55,
-        knockY: cfg.knockY * 0.65,
+        knockX: kx,
+        knockY: ky,
         hitstun: cfg.hitstun,
         attacker,
         vfx,

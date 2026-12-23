@@ -14,6 +14,7 @@ let initialized = false;
 let touchEnabled = detectDefaultTouch();
 let lastSk1Ready = null;
 let lastSk2Ready = null;
+let lastSecretReady = null;
 let lastUltReady = null;
 let lastAwakened = null;
 
@@ -208,6 +209,7 @@ export function readTouchInput() {
     attack: touchPressed.has("attack"),
     skill1: touchPressed.has("skill1"),
     skill2: touchPressed.has("skill2"),
+    secret: touchPressed.has("secret"),
     ult: touchPressed.has("ult"),
   };
 }
@@ -221,6 +223,7 @@ export function updateTouchControlsHUD(fighter) {
   const en = Math.floor(fighter.energy || 0);
   const sk1Ready = en >= 35;
   const sk2Ready = en >= 65;
+  const secretReady = en >= 75;
   const ultReady = en >= 100 && !(fighter.awakenedTimer > 0);
   const awakened = (fighter.awakenedTimer || 0) > 0;
 
@@ -231,6 +234,10 @@ export function updateTouchControlsHUD(fighter) {
   if (lastSk2Ready !== sk2Ready) {
     lastSk2Ready = sk2Ready;
     $("#tc-btn-sk2")?.classList.toggle("locked", !sk2Ready);
+  }
+  if (lastSecretReady !== secretReady) {
+    lastSecretReady = secretReady;
+    $("#tc-btn-secret")?.classList.toggle("locked", !secretReady);
   }
   if (lastUltReady !== ultReady || lastAwakened !== awakened) {
     lastUltReady = ultReady;

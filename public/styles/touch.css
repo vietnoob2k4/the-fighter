@@ -173,6 +173,16 @@
   background: radial-gradient(circle, rgba(194, 65, 12, 0.5), rgba(15, 23, 42, 0.86));
 }
 
+.tc-btn-secret {
+  right: 156px;
+  bottom: 146px;
+  border-color: rgba(244, 63, 94, 0.88);
+  background: radial-gradient(circle, rgba(225, 29, 72, 0.55), rgba(15, 23, 42, 0.9));
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.45);
+}
+
+.tc-btn-secret .tc-cost { color: #fda4af; }
+
 .tc-btn-ult {
   right: 86px;
   bottom: 152px;

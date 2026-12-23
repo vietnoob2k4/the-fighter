@@ -107,6 +107,7 @@
               <span><kbd>G</kbd> Chiêu</span>
               <span><kbd>H</kbd> Xoáy 35⚡</span>
               <span><kbd>J</kbd> Địa chấn 65⚡</span>
+              <span><kbd>H+J</kbd> / <kbd>↓→+F</kbd> Bí Kỹ 75⚡</span>
               <span><kbd>E</kbd> Thức Tỉnh 100⚡</span>
             </div>
           </div>
@@ -121,6 +122,7 @@
               <span><kbd>L</kbd>/<kbd>2</kbd> Chiêu</span>
               <span><kbd>U</kbd>/<kbd>3</kbd> Xoáy 35⚡</span>
               <span><kbd>I</kbd>/<kbd>4</kbd> Địa chấn 65⚡</span>
+              <span><kbd>U+I</kbd> / <kbd>↓→+K</kbd> Bí Kỹ 75⚡</span>
               <span><kbd>O</kbd> Thức Tỉnh 100⚡</span>
             </div>
           </div>
@@ -417,6 +419,7 @@
               <span class="sk-pill ready">G Chiêu</span>
               <span class="sk-pill" id="hud-p1-sk1">H Xoáy 35⚡</span>
               <span class="sk-pill" id="hud-p1-sk2">J Chấn 65⚡</span>
+              <span class="sk-pill" id="hud-p1-sk3">H+J Bí Kỹ 75⚡</span>
               <span class="sk-pill buff hidden" id="hud-p1-buff">🔥 BUFF</span>
             </div>
             <div class="combo-badge hidden" id="hud-p1-combo">0 HITS!</div>
@@ -453,6 +456,7 @@
               <span class="sk-pill ready">L Chiêu</span>
               <span class="sk-pill" id="hud-p2-sk1">U Xoáy 35⚡</span>
               <span class="sk-pill" id="hud-p2-sk2">I Chấn 65⚡</span>
+              <span class="sk-pill" id="hud-p2-sk3">U+I Bí Kỹ 75⚡</span>
               <span class="sk-pill buff hidden" id="hud-p2-buff">🔥 BUFF</span>
             </div>
             <div class="combo-badge hidden" id="hud-p2-combo">0 HITS!</div>
@@ -512,9 +516,9 @@
 
         <!-- Bottom Controls Hint -->
         <div class="hud-footer" id="hud-footer">
-          <span>P1: WASD(4 hướng) + Space(Nhảy) Q(Đỡ/Parry) Shift(Lướt) F/G/H/J + E(Thức Tỉnh 100⚡)</span>
+          <span>P1: WASD + Space Q Shift F/G/H/J + H+J(Bí Kỹ 75⚡) E(100⚡)</span>
           <span>•</span>
-          <span id="hud-p2-hint">P2: ↑←↓→(4 hướng) + Num0(Nhảy) /(Đỡ/Parry) R.Shift(Lướt) K/L/U/I + O(100⚡)</span>
+          <span id="hud-p2-hint">P2: ↑←↓→ + Num0 / R.Shift K/L/U/I + U+I(Bí Kỹ 75⚡) O(100⚡)</span>
         </div>
       </div>
 
@@ -548,6 +552,11 @@
             <span class="tc-ico">💥</span>
             <span class="tc-lbl">CHẤN</span>
             <span class="tc-cost">65⚡</span>
+          </button>
+          <button type="button" id="tc-btn-secret" class="tc-btn tc-btn-secret locked" data-action="secret">
+            <span class="tc-ico">🌟</span>
+            <span class="tc-lbl">BÍ KỸ</span>
+            <span class="tc-cost">75⚡</span>
           </button>
           <button type="button" id="tc-btn-ult" class="tc-btn tc-btn-ult locked" data-action="ult">
             <span class="tc-ico">⚡</span>

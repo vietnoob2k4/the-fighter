@@ -9,6 +9,53 @@ export let keybinds = loadKeybinds();
 
 let rebindHandler = null;
 const prevPadState = { 0: [], 1: [] };
+const keyPressTimes = new Map();
+const dirHistory = { 1: [], 2: [] };
+const CHORD_WINDOW_MS = 140;
+const MOTION_WINDOW_MS = 480;
+
+function recordMotionDir(slot, dir, now) {
+  const arr = dirHistory[slot];
+  if (!arr) return;
+  arr.push({ dir, t: now });
+  while (arr.length > 8 || (arr.length && now - arr[0].t > MOTION_WINDOW_MS)) {
+    arr.shift();
+  }
+}
+
+function hasMotionQuarterCircle(slot, now) {
+  const arr = dirHistory[slot];
+  if (!arr || arr.length < 2) return false;
+  let seenDown = false;
+  for (const step of arr) {
+    if (now - step.t > MOTION_WINDOW_MS) continue;
+    if (step.dir === "down") seenDown = true;
+    else if (seenDown && (step.dir === "left" || step.dir === "right")) {
+      arr.length = 0;
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasChord(codesA, codesB, now) {
+  for (const a of codesA) {
+    for (const b of codesB) {
+      const bothDownWithPress =
+        keysDown.has(a) && keysDown.has(b) && (keysPressed.has(a) || keysPressed.has(b));
+      if (bothDownWithPress) return true;
+      const ta = keyPressTimes.get(a) || 0;
+      const tb = keyPressTimes.get(b) || 0;
+      if (
+        (keysPressed.has(a) && now - tb <= CHORD_WINDOW_MS) ||
+        (keysPressed.has(b) && now - ta <= CHORD_WINDOW_MS)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 export function setRebindListener(fn) {
   rebindHandler = fn;
@@ -77,6 +124,17 @@ export function setupInput({ onTogglePause, onStartMatch }) {
     }
     if (!keysDown.has(code)) {
       keysPressed.add(code);
+      const now = performance.now();
+      keyPressTimes.set(code, now);
+
+      const b1 = keybinds[1];
+      const b2 = keybinds[2];
+      if (code === b1.down) recordMotionDir(1, "down", now);
+      else if (code === b1.left) recordMotionDir(1, "left", now);
+      else if (code === b1.right) recordMotionDir(1, "right", now);
+      if (code === b2.down) recordMotionDir(2, "down", now);
+      else if (code === b2.left) recordMotionDir(2, "left", now);
+      else if (code === b2.right) recordMotionDir(2, "right", now);
     }
     keysDown.add(code);
 
@@ -98,6 +156,9 @@ export function setupInput({ onTogglePause, onStartMatch }) {
   window.addEventListener("blur", () => {
     keysDown.clear();
     keysPressed.clear();
+    keyPressTimes.clear();
+    dirHistory[1].length = 0;
+    dirHistory[2].length = 0;
   });
 }
 
@@ -129,6 +190,7 @@ function readGamepad(slot) {
     skill1: pressed(4),
     skill2: pressed(7),
     ult: pressed(8) || pressed(9),
+    secret: down(4) && down(7) && (pressed(4) || pressed(7)),
   };
 
   const snap = btns.map((b) => Boolean(b?.pressed));
@@ -151,12 +213,24 @@ function mergeInput(kb, gp) {
     skill1: kb.skill1 || gp.skill1,
     skill2: kb.skill2 || gp.skill2,
     ult: kb.ult || gp.ult,
+    secret: kb.secret || gp.secret,
   };
 }
 
 export function readNetClientInput() {
   const b1 = keybinds[1];
   const b2 = keybinds[2];
+  const now = performance.now();
+  const melee = keysPressed.has("KeyH") || keysPressed.has("KeyF") || keysPressed.has("Numpad1");
+  const attack = keysPressed.has("KeyJ") || keysPressed.has("KeyG") || keysPressed.has("Numpad2");
+  const secretChord = hasChord(
+    ["KeyK", "KeyU", "Numpad3", b1.skill1],
+    ["KeyL", "KeyI", "Numpad4", b1.skill2],
+    now
+  );
+  const secretMotion =
+    (melee || attack) && (hasMotionQuarterCircle(1, now) || hasMotionQuarterCircle(2, now));
+
   const kb = {
     up: keysDown.has(b1.up) || keysDown.has(b2.up),
     down: keysDown.has(b1.down) || keysDown.has(b2.down),
@@ -165,11 +239,12 @@ export function readNetClientInput() {
     jumpPressed: keysPressed.has(b1.jump) || keysPressed.has(b2.jump) || keysPressed.has("Space"),
     block: keysDown.has(b1.block) || keysDown.has(b2.block),
     dash: keysPressed.has(b1.dash) || keysPressed.has(b2.dash) || keysPressed.has("ShiftRight"),
-    melee: keysPressed.has("KeyH") || keysPressed.has("KeyF") || keysPressed.has("Numpad1"),
-    attack: keysPressed.has("KeyJ") || keysPressed.has("KeyG") || keysPressed.has("Numpad2"),
+    melee,
+    attack,
     skill1: keysPressed.has("KeyK") || keysPressed.has("KeyU") || keysPressed.has("Numpad3"),
     skill2: keysPressed.has("KeyL") || keysPressed.has("KeyI") || keysPressed.has("Numpad4"),
     ult: keysPressed.has(b1.ult) || keysPressed.has(b2.ult) || keysPressed.has("KeyE") || keysPressed.has("KeyO"),
+    secret: secretChord || secretMotion,
   };
   return mergeInput(mergeInput(kb, readGamepad(1)), readTouchInput());
 }
@@ -188,36 +263,51 @@ export function readPlayerInput(slot) {
     return readNetClientInput();
   }
   const b = keybinds[slot] || keybinds[1];
+  const now = performance.now();
   const kb =
     slot === 1
-      ? {
-          up: keysDown.has(b.up),
-          down: keysDown.has(b.down),
-          left: keysDown.has(b.left),
-          right: keysDown.has(b.right),
-          jumpPressed: keysPressed.has(b.jump),
-          block: keysDown.has(b.block),
-          dash: keysPressed.has(b.dash),
-          melee: keysPressed.has(b.melee),
-          attack: keysPressed.has(b.attack),
-          skill1: keysPressed.has(b.skill1),
-          skill2: keysPressed.has(b.skill2),
-          ult: keysPressed.has(b.ult || "KeyE"),
-        }
-      : {
-          up: keysDown.has(b.up),
-          down: keysDown.has(b.down),
-          left: keysDown.has(b.left),
-          right: keysDown.has(b.right),
-          jumpPressed: keysPressed.has(b.jump),
-          block: keysDown.has(b.block),
-          dash: keysPressed.has(b.dash) || keysPressed.has("ShiftRight"),
-          melee: keysPressed.has(b.melee) || keysPressed.has("Numpad1"),
-          attack: keysPressed.has(b.attack) || keysPressed.has("Numpad2"),
-          skill1: keysPressed.has(b.skill1) || keysPressed.has("Numpad3"),
-          skill2: keysPressed.has(b.skill2) || keysPressed.has("Numpad4"),
-          ult: keysPressed.has(b.ult || "KeyO") || keysPressed.has("Numpad5"),
-        };
+      ? (() => {
+          const melee = keysPressed.has(b.melee);
+          const attack = keysPressed.has(b.attack);
+          return {
+            up: keysDown.has(b.up),
+            down: keysDown.has(b.down),
+            left: keysDown.has(b.left),
+            right: keysDown.has(b.right),
+            jumpPressed: keysPressed.has(b.jump),
+            block: keysDown.has(b.block),
+            dash: keysPressed.has(b.dash),
+            melee,
+            attack,
+            skill1: keysPressed.has(b.skill1),
+            skill2: keysPressed.has(b.skill2),
+            ult: keysPressed.has(b.ult || "KeyE"),
+            secret:
+              hasChord([b.skill1], [b.skill2], now) ||
+              ((melee || attack) && hasMotionQuarterCircle(1, now)),
+          };
+        })()
+      : (() => {
+          const melee = keysPressed.has(b.melee) || keysPressed.has("Numpad1");
+          const attack = keysPressed.has(b.attack) || keysPressed.has("Numpad2");
+          return {
+            up: keysDown.has(b.up),
+            down: keysDown.has(b.down),
+            left: keysDown.has(b.left),
+            right: keysDown.has(b.right),
+            jumpPressed: keysPressed.has(b.jump),
+            block: keysDown.has(b.block),
+            dash: keysPressed.has(b.dash) || keysPressed.has("ShiftRight"),
+            melee,
+            attack,
+            skill1: keysPressed.has(b.skill1) || keysPressed.has("Numpad3"),
+            skill2: keysPressed.has(b.skill2) || keysPressed.has("Numpad4"),
+            ult: keysPressed.has(b.ult || "KeyO") || keysPressed.has("Numpad5"),
+            secret:
+              hasChord([b.skill1, "Numpad3"], [b.skill2, "Numpad4"], now) ||
+              ((melee || attack) && hasMotionQuarterCircle(2, now)),
+          };
+        })();
   const merged = mergeInput(kb, readGamepad(slot));
   return slot === 1 ? mergeInput(merged, readTouchInput()) : merged;
 }

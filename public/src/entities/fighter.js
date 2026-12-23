@@ -71,6 +71,23 @@ const MOVE_CONFIG = {
     shake: 16,
     lunge: 160,
   },
+  secret: {
+    duration: 1.6, // 32 frames @ 20 FPS
+    activeStart: 0.24,
+    activeEnd: 0.9,
+    damage: 66, // up to 5-6 ticks (~330-396 base dmg)
+    multiHitInterval: 0.2,
+    rangeX: 195,
+    rangeY: 145,
+    knockX: 520,
+    knockY: -440,
+    hitstun: 0.56,
+    energyCost: 75,
+    energyGain: 0,
+    hitstop: 0.055,
+    shake: 14,
+    lunge: 260,
+  },
 };
 
 export class Fighter {
@@ -78,6 +95,7 @@ export class Fighter {
     slot,
     meta,
     image,
+    ultImage = null,
     x,
     y = 520,
     facing,
@@ -93,6 +111,9 @@ export class Fighter {
     this.slot = slot; // 1..N
     this.meta = meta;
     this.image = image;
+    this.ultImage = ultImage;
+    this.pendingCutin = null;
+    this.secretClimaxVfxDone = false;
     this.isAI = isAI;
     this.aiDiff = aiDiff;
     this.label = label;
@@ -195,7 +216,8 @@ export class Fighter {
       this.state === "melee" ||
       this.state === "attack" ||
       this.state === "skill1" ||
-      this.state === "skill2"
+      this.state === "skill2" ||
+      this.state === "secret"
     );
   }
 
@@ -221,8 +243,24 @@ export class Fighter {
     this.moveHitDone = false;
     this.multiHitTimer = 0;
     this.projectileFired = false;
+    this.secretClimaxVfxDone = false;
 
-    if (moveName === "skill2" && this.grounded) {
+    if (moveName === "secret") {
+      this.invulnTimer = Math.max(this.invulnTimer, 0.85);
+      audio.powerup();
+      audio.skill();
+      vfx.spawnRing(this.x, this.y - this.z - 45, this.meta.color, 130, 0.36);
+      vfx.spawnRing(this.x, this.y - this.z - 45, this.meta.accent, 90, 0.28);
+      vfx.spawnHitSparks(this.x, this.y - this.z - 60, this.meta.accent, 20, 360);
+      const skillName = this.meta.skills?.secret || "TUYỆT KỸ BÍ TRUYỀN";
+      vfx.spawnDamageText(this.x, this.y - this.z - 140, `🌟 ${skillName}!`, "#fde047", true);
+      this.pendingCutin = {
+        name: this.meta.name,
+        skillName,
+        color: this.meta.color,
+        accent: this.meta.accent,
+      };
+    } else if (moveName === "skill2" && this.grounded) {
       this.vz = 340;
       this.grounded = false;
       audio.skill();
@@ -380,7 +418,7 @@ export class Fighter {
     const rx = cfg.rangeX * this.scale;
     const ry = cfg.rangeY * 0.55 * this.scale;
 
-    if (this.state === "skill1" || this.state === "skill2") {
+    if (this.state === "skill1" || this.state === "skill2" || this.state === "secret") {
       return {
         x: this.x - rx,
         y: this.y - ry,
@@ -583,8 +621,40 @@ export class Fighter {
         vfx.spawnHitSparks(this.x, this.y - 10, this.meta.accent, 18, 420);
       }
 
+      // Secret Combo Skill trails & climax burst across its 32 frames
+      if (this.state === "secret") {
+        if (this.stateTime > 0.22 && this.stateTime < 1.25 && Math.floor(this.stateTime * 30) % 2 === 0) {
+          this.afterimages.push({
+            x: this.x,
+            y: this.y - this.z,
+            facing: this.facing,
+            frame: this.getCurrentFrame(),
+            life: 0.2,
+            maxLife: 0.2,
+            useUlt: Boolean(this.ultImage),
+          });
+        }
+        if (!this.secretClimaxVfxDone && this.stateTime >= cfg.duration * 0.76) {
+          this.secretClimaxVfxDone = true;
+          audio.slam();
+          vfx.spawnRing(this.x, this.y - this.z - 28, this.meta.color, 210, 0.42);
+          vfx.spawnRing(this.x, this.y - this.z - 28, this.meta.accent, 145, 0.34);
+          vfx.spawnHitSparks(this.x, this.y - this.z - 40, this.meta.accent, 26, 460);
+        }
+      }
+
+      // Startup cancel (0..0.14s) so simultaneous key chords (K+L / H+J) cleanly trigger Secret Skill
+      if (ctrl.secret && this.state !== "secret" && this.stateTime <= 0.14) {
+        const refund = cfg.energyCost || 0;
+        if (this.energy + refund >= MOVE_CONFIG.secret.energyCost) {
+          this.energy = Math.min(this.maxEnergy, this.energy + refund);
+          if (this.startMove("secret", vfx)) return;
+        }
+      }
+
       // Combo cancel: melee can cancel into attack/skill1/skill2 after 55%
       if (this.state === "melee" && this.stateTime >= cfg.duration * 0.55) {
+        if (ctrl.secret && this.startMove("secret", vfx)) return;
         if (ctrl.skill2 && this.startMove("skill2", vfx)) return;
         if (ctrl.skill1 && this.startMove("skill1", vfx)) return;
         if (ctrl.attack && this.startMove("attack", vfx)) return;
@@ -606,6 +676,7 @@ export class Fighter {
       }
 
       if (ctrl.ult) this.startAwakening(vfx);
+      if (ctrl.secret && this.startMove("secret", vfx)) return;
       if (ctrl.skill2 && this.startMove("skill2", vfx)) return;
       if (ctrl.skill1 && this.startMove("skill1", vfx)) return;
       if (ctrl.attack && this.startMove("attack", vfx)) return;
@@ -754,6 +825,11 @@ export class Fighter {
         }
       } else {
         if (
+          this.energy >= 75 &&
+          roll < (this.aiDiff === "insane" ? 0.42 : this.aiDiff === "hard" ? 0.24 : 0.08)
+        ) {
+          out.secret = true;
+        } else if (
           this.energy >= 65 &&
           roll < (this.aiDiff === "insane" ? 0.65 : this.aiDiff === "hard" ? 0.5 : 0.28)
         ) {
@@ -832,10 +908,19 @@ export class Fighter {
     ctx.fill();
     ctx.restore();
 
-    // Dash afterimages
+    // Dash & Secret afterimages
     for (const g of this.afterimages) {
       const a = (g.life / g.maxLife) * 0.42;
-      this.drawFrame(ctx, g.frame, g.x, g.y, g.facing, a, this.meta.color);
+      this.drawFrame(
+        ctx,
+        g.frame,
+        g.x,
+        g.y,
+        g.facing,
+        a,
+        this.meta.color,
+        g.useUlt ? this.ultImage : null
+      );
     }
 
     // Enrage aura for Boss
@@ -855,6 +940,7 @@ export class Fighter {
     const frame = this.getCurrentFrame();
     const blink = this.invulnTimer > 0 && Math.floor(this.animTime * 16) % 2 === 0;
     const alpha = this.state === "ko" ? 0.72 : blink ? 0.45 : 1;
+    const activeAtlas = this.state === "secret" && this.ultImage ? this.ultImage : this.image;
     this.drawFrame(
       ctx,
       frame,
@@ -862,7 +948,8 @@ export class Fighter {
       drawY,
       this.facing,
       alpha,
-      this.hitFlash > 0 ? "#ffffff" : null
+      this.hitFlash > 0 ? "#ffffff" : null,
+      activeAtlas
     );
 
     // Block shield aura
@@ -926,15 +1013,16 @@ export class Fighter {
     ctx.restore();
   }
 
-  drawFrame(ctx, frame, x, y, facing, alpha = 1, tint = null) {
-    if (!frame || !this.image) return;
+  drawFrame(ctx, frame, x, y, facing, alpha = 1, tint = null, customImg = null) {
+    const img = customImg || this.image;
+    if (!frame || !img) return;
     const s = SPRITE_SCALE * this.scale;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(facing * s, s);
     ctx.globalAlpha = alpha;
     ctx.drawImage(
-      this.image,
+      img,
       frame.x,
       frame.y,
       frame.w,
@@ -948,7 +1036,7 @@ export class Fighter {
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = alpha * 0.65;
       ctx.drawImage(
-        this.image,
+        img,
         frame.x,
         frame.y,
         frame.w,
