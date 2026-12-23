@@ -1,7 +1,7 @@
 {
   "name": "Multiverse Brawl — Đại Chiến Đa Vũ Trụ",
   "short_name": "Multiverse Brawl",
-  "description": "Game đối kháng 2.5D Top-Down 50 nhân vật: PvP, AI, LAN, Online, Battle Royale & Boss Raid.",
+  "description": "Game đối kháng 2.5D Top-Down 84 nhân vật: PvP, AI, LAN, Online, Battle Royale & Boss Raid.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
